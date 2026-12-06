@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
 import Timetable from '../timetable/Timetable';
-import CounselingScheduler from './CounselingScheduler'; // 새로 만든 컴포넌트
 import StudentInfoManager from './StudentInfoManager';
 import AttendanceCheck from './AttendanceCheck';
 import StudentConduct from './StudentConduct';
@@ -13,7 +12,7 @@ const AdminPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [studentSearch, setStudentSearch] = useState('');
-  // [추가] 현재 활성화된 뷰를 관리하는 상태 ('timetable' 또는 'counseling')
+  // 현재 보고 있는 탭
   const [activeView, setActiveView] = useState('timetable');
 
   useEffect(() => {
@@ -48,23 +47,17 @@ const AdminPage = () => {
       <aside className="student-sidebar">
         {/* [추가] 뷰 전환 탭 */}
         <div className="view-switcher">
-          <button 
+          <button
             onClick={() => setActiveView('timetable')}
             className={activeView === 'timetable' ? 'active' : ''}
           >
             학생 시간표 조회
           </button>
-          <button 
-            onClick={() => setActiveView('counseling')}
-            className={activeView === 'counseling' ? 'active' : ''}
-          >
-            상담 시간표 생성
-          </button>
           <button
-            onClick={() => setActiveView('studentInfo')}
-            className={activeView === 'studentInfo' ? 'active' : ''}
+            onClick={() => setActiveView('conduct')}
+            className={activeView === 'conduct' ? 'active' : ''}
           >
-            학생 정보 관리
+            상벌점
           </button>
           <button
             onClick={() => setActiveView('attendance')}
@@ -73,10 +66,10 @@ const AdminPage = () => {
             등원 확인
           </button>
           <button
-            onClick={() => setActiveView('conduct')}
-            className={activeView === 'conduct' ? 'active' : ''}
+            onClick={() => setActiveView('studentInfo')}
+            className={activeView === 'studentInfo' ? 'active' : ''}
           >
-            상벌점
+            학생 정보 관리
           </button>
         </div>
 
@@ -120,11 +113,8 @@ const AdminPage = () => {
           <StudentInfoManager students={students} />
         ) : activeView === 'attendance' ? (
           <AttendanceCheck students={students} />
-        ) : activeView === 'conduct' ? (
-          <StudentConduct students={students} />
         ) : (
-          // 상담 시간표 생성 뷰
-          <CounselingScheduler students={students} />
+          <StudentConduct students={students} />
         )}
       </main>
     </div>
