@@ -590,6 +590,24 @@
   cursor: default;
   color: #a0a7ae;
 }
+.seatmap-seat.pickable {
+  cursor: pointer;
+}
+.seatmap-seat.pickable:hover {
+  border-color: #2f6fde;
+  color: #2f6fde;
+}
+.seatmap-seat.managed {
+  border-color: #2f6fde;
+}
+.seatmap-seat .seat-managed {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #2f6fde;
+}
 .seatmap-seat.in {
   border-left-color: #2f9e44;
 }
@@ -632,6 +650,10 @@
 }
 .seatmap-legend .lg.out {
   background: #f08c00;
+}
+.seatmap-legend .lg.managed {
+  background: #fff;
+  border: 2px solid #2f6fde;
 }
 .seatmap-legend .lg.warn {
   background: #fff4e0;

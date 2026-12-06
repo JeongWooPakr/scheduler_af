@@ -20,6 +20,9 @@ const StudentConduct = ({ students }) => {
   const [busy, setBusy] = useState(false);
   const [resets, setResets] = useState([]);
   const [seatNoById, setSeatNoById] = useState(new Map());
+  const [pickedSeat, setPickedSeat] = useState(null); // 배치도에서 누른 좌석
+  const [emptySeat, setEmptySeat] = useState(null); // 배치도에서 누른 빈 좌석
+  const [assignId, setAssignId] = useState('');
   const [view, setView] = useState(() => {
     try {
       return localStorage.getItem('conduct-view') || 'map';
@@ -127,6 +130,27 @@ const StudentConduct = ({ students }) => {
     load();
   };
 
+  // 관리형 지정/해제. 좌석 번호를 같이 주면 학생 정보의 좌석도 그 번호로 바꿉니다.
+  const saveManaged = async (userId, isManaged, seatNo) => {
+    setBusy(true);
+    const row = { user_id: userId, is_managed: isManaged };
+    if (seatNo) row.seat_no = seatNo;
+    const { error } = await supabase.from('student_info').upsert(row, { onConflict: 'user_id' });
+    setBusy(false);
+    if (error) {
+      setMessage(`저장 실패: ${error.message}`);
+      return false;
+    }
+    const name = nameById.get(userId);
+    setMessage(
+      isManaged
+        ? `${name} 학생을 ${seatNo ? `${seatNo}번 좌석 ` : ''}관리형으로 지정했습니다. 등원 확인·문자 대상에 들어갑니다.`
+        : `${name} 학생을 관리형에서 뺐습니다. 등원 확인·문자 대상에서 빠집니다.`
+    );
+    load();
+    return true;
+  };
+
   const removeRecord = async (record) => {
     // eslint-disable-next-line no-alert
     if (!window.confirm(`${record.occurred_on} ${record.kind} ${record.points}점 기록을 지울까요?`)) return;
@@ -223,10 +247,19 @@ const StudentConduct = ({ students }) => {
           <SeatMap
             students={students}
             seatNoById={seatNoById}
+            managedIds={managedIds}
             selectedId={targetId}
-            onPick={(st) => {
+            selectedSeatNo={emptySeat?.seatNo}
+            onPick={(st, seat) => {
               setTargetId(st.id);
+              setPickedSeat(seat);
+              setEmptySeat(null);
               setPickSearch('');
+            }}
+            onPickEmpty={(seat) => {
+              setEmptySeat(seat);
+              setAssignId('');
+              setTargetId('');
             }}
             seatClass={(st) => {
               const p = summary.get(st.id)?.penalty || 0;
@@ -266,8 +299,63 @@ const StudentConduct = ({ students }) => {
                 >
                   기록 보기
                 </button>
+                {managedIds?.has(targetId) ? (
+                  <button
+                    className="info-btn secondary small"
+                    disabled={busy}
+                    onClick={() => {
+                      // eslint-disable-next-line no-alert
+                      if (window.confirm(`${nameById.get(targetId)} 학생을 관리형에서 뺄까요?`)) saveManaged(targetId, false);
+                    }}
+                  >
+                    관리형 해제
+                  </button>
+                ) : (
+                  <button
+                    className="info-btn small"
+                    disabled={busy}
+                    onClick={() => saveManaged(targetId, true, pickedSeat?.seatNo)}
+                  >
+                    관리형으로 지정{pickedSeat ? ` (${pickedSeat.seatNo}번)` : ''}
+                  </button>
+                )}
                 <button className="link-btn" onClick={() => setTargetId('')}>
                   선택 해제
+                </button>
+              </div>
+            </div>
+          )}
+          {emptySeat && !targetId && (
+            <div className="seatmap-pick">
+              <div>
+                <strong>{emptySeat.seatNo}번 빈 좌석</strong>
+                <span className="info-message subtle"> 학생을 골라 이 좌석에 관리형으로 앉힙니다.</span>
+              </div>
+              <div className="seatmap-pick-actions">
+                <select value={assignId} onChange={(e) => setAssignId(e.target.value)}>
+                  <option value="">학생 선택</option>
+                  {students
+                    .slice()
+                    .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+                    .map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.name}
+                        {seatNoById.get(st.id) ? ` (지금 ${seatNoById.get(st.id)}번)` : ''}
+                        {managedIds?.has(st.id) ? ' · 관리형' : ''}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  className="info-btn small"
+                  disabled={busy || !assignId}
+                  onClick={async () => {
+                    if (await saveManaged(assignId, true, emptySeat.seatNo)) setEmptySeat(null);
+                  }}
+                >
+                  이 좌석에 관리형으로 배정
+                </button>
+                <button className="link-btn" onClick={() => setEmptySeat(null)}>
+                  닫기
                 </button>
               </div>
             </div>

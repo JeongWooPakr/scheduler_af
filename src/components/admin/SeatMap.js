@@ -8,7 +8,7 @@ const SEAT_W = 74;
 const SEAT_H = 56;
 const MIN_SCALE = 0.7; // 휴대폰에서 이보다 작아지면 옆으로 스크롤
 
-const SeatMap = ({ students, seatNoById, renderBadge, seatClass, selectedId, onPick }) => {
+const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, selectedId, selectedSeatNo, onPick, onPickEmpty }) => {
   const [layout, setLayout] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -42,11 +42,11 @@ const SeatMap = ({ students, seatNoById, renderBadge, seatClass, selectedId, onP
 
   // 좌석이 있는 방만 보이도록 도면을 잘라냅니다.
   const bounds = useMemo(() => {
-    const seats = layout?.seats || [];
-    if (!seats.length) return { x0: 0, y0: 0, w: 0, h: 0 };
-    const seatRooms = new Set(seats.map((s) => String(s.room)));
+    const seatList = layout?.seats || [];
+    if (!seatList.length) return { x0: 0, y0: 0, w: 0, h: 0 };
+    const seatRooms = new Set(seatList.map((s) => String(s.room)));
     const boxes = [
-      ...seats.map((s) => ({ x: s.x, y: s.y, w: SEAT_W, h: SEAT_H })),
+      ...seatList.map((s) => ({ x: s.x, y: s.y, w: SEAT_W, h: SEAT_H })),
       ...(layout.rooms || []).filter((r) => seatRooms.has(String(r.no))),
     ];
     const pad = 10;
@@ -69,23 +69,46 @@ const SeatMap = ({ students, seatNoById, renderBadge, seatClass, selectedId, onP
     return () => ro.disconnect();
   }, [bounds.w]);
 
-  // 좌석 → 학생: 학생 정보의 좌석 번호가 우선, 없으면 AF 이름으로
+  // AF가 같은 좌석을 두 번 보내는 경우가 있어 방+번호로 한 번만 남깁니다.
+  const seats = useMemo(() => {
+    const seen = new Set();
+    return (layout?.seats || []).filter((seat) => {
+      const key = `${seat.room}|${seat.seatNo}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [layout]);
+
+  // 좌석 → 학생. 한 학생은 배치도에 한 번만 나옵니다.
+  // 1) AF에 실제로 앉아 있는 이름이 우선
+  // 2) AF에서 비어 있는 좌석은 학생 정보의 좌석 번호로 채우되, 이미 이름으로 자리를 찾은 학생은 빼고
   const studentBySeat = useMemo(() => {
     const byName = new Map(students.filter((s) => s.name).map((s) => [s.name.replace(/\s/g, ''), s]));
+    const map = new Map();
+    const placed = new Set();
+    seats.forEach((seat) => {
+      const st = seat.name ? byName.get(seat.name.replace(/\s/g, '')) : null;
+      if (st && !placed.has(st.id)) {
+        map.set(seat.seatNo, st);
+        placed.add(st.id);
+      }
+    });
     const bySeatNo = new Map();
     students.forEach((s) => {
       const no = seatNoById.get(s.id);
-      if (no) bySeatNo.set(Number(no), s);
+      if (no && !placed.has(s.id) && !bySeatNo.has(Number(no))) bySeatNo.set(Number(no), s);
     });
-    const map = new Map();
-    (layout?.seats || []).forEach((seat) => {
-      const fromName = seat.name ? byName.get(seat.name.replace(/\s/g, '')) : null;
-      const fromNo = bySeatNo.get(seat.seatNo);
-      // AF에 앉은 사람 이름이 있으면 그 사람, 없으면 학생 정보상 좌석 주인
-      map.set(seat.seatNo, fromName || (!seat.name ? fromNo : null) || null);
+    seats.forEach((seat) => {
+      if (seat.name || map.has(seat.seatNo)) return;
+      const st = bySeatNo.get(seat.seatNo);
+      if (st && !placed.has(st.id)) {
+        map.set(seat.seatNo, st);
+        placed.add(st.id);
+      }
     });
     return map;
-  }, [layout, students, seatNoById]);
+  }, [seats, students, seatNoById]);
 
   if (error)
     return (
@@ -101,7 +124,7 @@ const SeatMap = ({ students, seatNoById, renderBadge, seatClass, selectedId, onP
   return (
     <div className="seatmap">
       <div className="seatmap-tools">
-        <span className="info-message subtle">좌석을 누르면 그 학생에게 벌점을 줄 수 있어요.</span>
+        <span className="info-message subtle">좌석을 누르면 벌점을 주거나 관리형으로 지정할 수 있어요. 빈 좌석을 누르면 학생을 앉힐 수 있어요.</span>
         <button className="info-btn secondary small" onClick={load} disabled={loading}>
           {loading ? '불러오는 중...' : '배치도 새로고침'}
         </button>
@@ -123,28 +146,41 @@ const SeatMap = ({ students, seatNoById, renderBadge, seatClass, selectedId, onP
                 {b.name}
               </div>
             ))}
-            {(layout.seats || []).map((seat) => {
+            {seats.map((seat) => {
               const student = studentBySeat.get(seat.seatNo);
+              const managed = !!student && !!managedIds?.has(student.id);
+              const canPickEmpty = !student && !!onPickEmpty;
               const cls = ['seatmap-seat'];
-              if (!student) cls.push(seat.name ? 'unknown' : 'empty');
-              else {
+              if (!student) {
+                cls.push(seat.name ? 'unknown' : 'empty');
+                if (canPickEmpty) cls.push('pickable');
+                if (seat.seatNo === selectedSeatNo) cls.push('selected');
+              } else {
                 const extra = seatClass?.(student);
                 if (extra) cls.push(extra);
+                if (managed) cls.push('managed');
                 if (student.id === selectedId) cls.push('selected');
               }
               if (seat.state === '입실') cls.push('in');
               else if (seat.state === '외출') cls.push('out');
               return (
                 <button
-                  key={seat.seatNo}
+                  key={`${seat.room}|${seat.seatNo}`}
                   type="button"
                   className={cls.join(' ')}
                   style={{ ...at(seat), width: SEAT_W, height: SEAT_H }}
-                  disabled={!student}
-                  title={student ? `${seat.seatNo}번 ${student.name}` : seat.name ? `${seat.seatNo}번 ${seat.name} (명단에 없음)` : `${seat.seatNo}번 빈 좌석`}
-                  onClick={() => student && onPick(student, seat)}
+                  disabled={!student && !canPickEmpty}
+                  title={
+                    student
+                      ? `${seat.seatNo}번 ${student.name}${managed ? ' (관리형)' : ''}`
+                      : seat.name
+                        ? `${seat.seatNo}번 ${seat.name} (명단에 없음)`
+                        : `${seat.seatNo}번 빈 좌석`
+                  }
+                  onClick={() => (student ? onPick(student, seat) : canPickEmpty && onPickEmpty(seat))}
                 >
                   <span className="seat-no">{seat.seatNo}</span>
+                  {managed && <span className="seat-managed">관리</span>}
                   <span className="seat-name">{student?.name || seat.name || ''}</span>
                   {student && <span className="seat-badge">{renderBadge?.(student)}</span>}
                 </button>
@@ -159,6 +195,9 @@ const SeatMap = ({ students, seatNoById, renderBadge, seatClass, selectedId, onP
         </span>
         <span>
           <i className="lg out" /> 외출
+        </span>
+        <span>
+          <i className="lg managed" /> 관리형
         </span>
         <span>
           <i className="lg warn" /> 벌점 {CUTLINE / 2}점 이상
