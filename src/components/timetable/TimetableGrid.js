@@ -1,17 +1,49 @@
-import React, { useRef, useLayoutEffect, useState, useCallback } from 'react';
-import ClassBlock from './ClassBlock'; // 수업 블록 컴포넌트를 불러옵니다.
+import React, { useRef, useLayoutEffect, useState, useCallback, useMemo, useEffect } from 'react';
+import ClassBlock from './ClassBlock';
+import { t2m, todayDay } from '../../lib/timetable';
 
 const DESKTOP_PX_PER_MINUTE = 2;
 const MOBILE_PX_PER_MINUTE = 0.9;
 
-// "HH:mm" 형식의 시간을 분으로 변환하는 함수
-const t2m = (t) => {
-  if (!t) return 0;
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
+// 같은 요일에 겹친 일정은 나란히 보이게 칸을 나눕니다 (예전에는 위에 덮여서 안 보였음)
+const assignLanes = (classes) => {
+  const result = new Map();
+  const byDay = {};
+  classes.forEach((c) => (byDay[c.day] = byDay[c.day] || []).push(c));
+  Object.values(byDay).forEach((list) => {
+    const sorted = [...list].sort((a, b) => t2m(a.start) - t2m(b.start) || t2m(b.end) - t2m(a.end));
+    let cluster = [];
+    let clusterEnd = -1;
+    const flush = () => {
+      const laneEnds = [];
+      const lanes = cluster.map((c) => {
+        let lane = laneEnds.findIndex((end) => end <= t2m(c.start));
+        if (lane === -1) {
+          lane = laneEnds.length;
+          laneEnds.push(0);
+        }
+        laneEnds[lane] = t2m(c.end);
+        return lane;
+      });
+      cluster.forEach((c, i) => result.set(c.id, { lane: lanes[i], lanes: laneEnds.length }));
+      cluster = [];
+    };
+    sorted.forEach((c) => {
+      if (cluster.length && t2m(c.start) >= clusterEnd) flush();
+      cluster.push(c);
+      clusterEnd = Math.max(clusterEnd, t2m(c.end));
+    });
+    if (cluster.length) flush();
+  });
+  return result;
 };
 
-const TimetableGrid = ({ periods, days, classes, deleteClass }) => {
+const nowMinutesKst = () => {
+  const d = new Date(Date.now() + 9 * 3600 * 1000);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+};
+
+const TimetableGrid = ({ periods, days, classes, onCellClick, onBlockClick, newIds }) => {
   const containerRef = useRef(null);
   const dayThRefs = useRef({});
   const rowRefs = useRef([]);
@@ -19,6 +51,13 @@ const TimetableGrid = ({ periods, days, classes, deleteClass }) => {
   const [colMeta, setColMeta] = useState({});
   const [ready, setReady] = useState(false);
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 768px)').matches);
+  const [now, setNow] = useState(nowMinutesKst);
+  const today = todayDay();
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(nowMinutesKst()), 60 * 1000);
+    return () => clearInterval(id);
+  }, []);
 
   useLayoutEffect(() => {
     const media = window.matchMedia('(max-width: 768px)');
@@ -55,21 +94,41 @@ const TimetableGrid = ({ periods, days, classes, deleteClass }) => {
 
   useLayoutEffect(() => {
     measure();
+    const el = containerRef.current;
+    // 창 크기뿐 아니라 시간표 칸 크기가 바뀔 때도 다시 잽니다
+    const ro = el ? new ResizeObserver(measure) : null;
+    if (el) ro.observe(el);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, [measure, compact]);
 
+  const lanes = useMemo(() => assignLanes(classes), [classes]);
+
+  // 지금 시각 선 (오늘 칸에만)
+  const nowLine = useMemo(() => {
+    if (!ready || !colMeta[today]) return null;
+    const row = rowMeta.find((r) => r && now >= r.startMin && now < r.endMin);
+    if (!row) return null;
+    const top = row.top + ((now - row.startMin) / (row.endMin - row.startMin)) * row.height;
+    return { top, left: colMeta[today].left, width: colMeta[today].width };
+  }, [ready, rowMeta, colMeta, today, now]);
+
   return (
-    // [수정] grid-container가 스크롤을 담당하도록 합니다.
     <div className={`grid-container${compact ? ' is-compact' : ''}`}>
-      {/* [핵심 추가] 테이블과 블록을 감싸는 '캔버스' 역할을 할 div를 추가합니다. */}
       <div className="timetable-canvas" ref={containerRef}>
         <table className="timetable">
           <thead>
             <tr>
               <th>교시</th>
               {days.map((d) => (
-                <th key={d} ref={(el) => (dayThRefs.current[d] = el)}>
+                <th
+                  key={d}
+                  ref={(el) => (dayThRefs.current[d] = el)}
+                  className={`${d === today ? 'is-today' : ''}${d === '토' ? ' sat' : ''}${d === '일' ? ' sun' : ''}`}
+                >
                   {d}
                 </th>
               ))}
@@ -80,11 +139,12 @@ const TimetableGrid = ({ periods, days, classes, deleteClass }) => {
             {periods.map((p, idx) => {
               const duration = t2m(p.end) - t2m(p.start);
               const isBreak = p.name === '쉬는시간';
+              const isMeal = p.name === '점심' || p.name === '저녁';
               const periodLabel = isBreak ? '' : p.name.replace('교시', '');
               return (
                 <tr
                   key={idx}
-                  className={isBreak ? 'is-break' : undefined}
+                  className={isBreak ? 'is-break' : isMeal ? 'is-meal' : undefined}
                   ref={(el) => (rowRefs.current[idx] = el)}
                   style={{
                     height: `${isBreak ? (compact ? 4 : 7) : duration * (compact ? MOBILE_PX_PER_MINUTE : DESKTOP_PX_PER_MINUTE)}px`,
@@ -92,7 +152,12 @@ const TimetableGrid = ({ periods, days, classes, deleteClass }) => {
                 >
                   <td>{periodLabel}</td>
                   {days.map((day) => (
-                    <td key={day}></td>
+                    <td
+                      key={day}
+                      className={`${isBreak ? '' : 'cell-add'}${day === today ? ' is-today' : ''}`}
+                      onClick={isBreak ? undefined : () => onCellClick?.(day, p)}
+                      title={isBreak ? undefined : `${day} ${p.name} ${p.start}~${p.end}에 일정 넣기`}
+                    />
                   ))}
                   <td className="period-time">
                     {!isBreak && (
@@ -108,15 +173,24 @@ const TimetableGrid = ({ periods, days, classes, deleteClass }) => {
         </table>
 
         {ready &&
-          classes.map((cls) => (
-            <ClassBlock
-              key={cls.id}
-              cls={cls}
-              rowMeta={rowMeta}
-              colMeta={colMeta}
-              onDelete={deleteClass}
-            />
-          ))}
+          classes.map((cls) => {
+            const l = lanes.get(cls.id) || { lane: 0, lanes: 1 };
+            return (
+              <ClassBlock
+                key={cls.id}
+                cls={cls}
+                rowMeta={rowMeta}
+                colMeta={colMeta}
+                onOpen={onBlockClick}
+                lane={l.lane}
+                lanes={l.lanes}
+                isNew={newIds?.has(cls.id)}
+              />
+            );
+          })}
+        {nowLine && (
+          <div className="now-line" style={{ top: nowLine.top, left: nowLine.left, width: nowLine.width }} aria-hidden="true" />
+        )}
       </div>
     </div>
   );

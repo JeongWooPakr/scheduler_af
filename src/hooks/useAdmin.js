@@ -6,7 +6,7 @@ export const useAdmin = (user) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || user.id === 'demo-student') {
       setLoading(false);
       return;
     }

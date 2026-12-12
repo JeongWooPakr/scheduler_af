@@ -2,6 +2,7 @@ import React from 'react';
 // [수정] 사용하지 않는 useNavigate를 import 목록에서 삭제합니다.
 import { Outlet, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { IS_DEMO } from '../demoMode';
 import './Layout.css';
 
 const Layout = ({ user, isAdmin }) => {
@@ -26,7 +27,11 @@ const Layout = ({ user, isAdmin }) => {
             <Link to="/admin">관리자 페이지</Link>
           )}
         </nav>
-        <button onClick={handleLogout} className="logout-btn">로그아웃</button>
+        {IS_DEMO ? (
+          <span className="demo-pill">체험 모드</span>
+        ) : (
+          <button onClick={handleLogout} className="logout-btn">로그아웃</button>
+        )}
       </header>
       <main className="app-content">
         <Outlet />

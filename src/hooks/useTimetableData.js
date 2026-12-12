@@ -1,171 +1,138 @@
-import { useState, useEffect, useCallback } from 'react';
-// supabaseService에서 saveSchedules만 가져오고, 나머지는 supabaseClient를 직접 사용합니다.
-import { supabase } from '../supabaseClient'; 
-import { saveSchedules } from '../services/supabaseService';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { loadTimetable, saveSchedules } from '../services/supabaseService';
+import { applyDraft, copyDay, countChanges } from '../lib/timetable';
 
-// "HH:mm" 형식의 시간을 분으로 변환하는 함수
-const t2m = (t) => {
-  if (!t) return 0;
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
-
+/**
+ * 시간표 상태 관리
+ * - 바꾼 내용은 바로 저장하지 않고 모아 두었다가 "저장"으로 한 번에 보냅니다 (기존 방식 유지).
+ * - 되돌리기(최근 20번), 바뀐 건수, 저장 안 하고 나가려 할 때 경고를 더했습니다.
+ */
 export const useTimetableData = (user, isAdminView = false) => {
   const [studentName, setStudentName] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [classes, setClasses] = useState([]);
-  const [hasChanges, setHasChanges] = useState(false);
+  const [saved, setSaved] = useState([]);
+  const history = useRef([]);
+  const [historySize, setHistorySize] = useState(0);
 
-  // 데이터 로딩 로직 최적화
   useEffect(() => {
-    const fetchData = async () => {
+    let alive = true;
+    const run = async () => {
       if (!user) {
         setLoading(false);
         return;
       }
       setLoading(true);
-
-      if (isAdminView) {
-        const { data, error } = await supabase.rpc('get_schedule_for_student', {
-          student_id: user.id,
-        });
-
-        if (error) {
-          console.error("Error fetching student schedule:", error);
-        } else {
-          const formatted = (data || []).map((item) => ({
-            ...item,
-            start: item.start_time?.substring(0, 5),
-            end: item.end_time?.substring(0, 5),
-          }));
-          setStudentName(user.name || '');
-          setClasses(formatted);
-        }
-
-        setLoading(false);
-        setHasChanges(false);
-        return;
-      }
-
-      // Supabase 함수를 단 한 번만 호출하여 이름과 시간표를 동시에 가져옵니다.
-      const { data, error } = await supabase.rpc('get_user_timetable_data', {
-        p_user_id: user.id
-      });
-      
+      setLoadError('');
+      const { studentName: name, classes: list, error } = await loadTimetable(user, isAdminView);
+      if (!alive) return;
       if (error) {
-        console.error("Error fetching timetable data:", error);
-      } else if (data) {
-        // 한 번의 응답으로 이름과 시간표를 모두 설정합니다.
-        setStudentName(data.student_name || user.email?.split('@')[0] || '');
-        
-        const formatted = (data.schedules || []).map((item) => ({
-          ...item,
-          start: item.start_time?.substring(0, 5),
-          end: item.end_time?.substring(0, 5),
-        }));
-        setClasses(formatted);
+        console.error('Error fetching timetable data:', error);
+        setLoadError('시간표를 불러오지 못했어요. 새로고침해 주세요.');
       }
-
+      setStudentName(name);
+      setClasses(list);
+      setSaved(list);
+      history.current = [];
+      setHistorySize(0);
       setLoading(false);
-      setHasChanges(false);
     };
-
-    fetchData();
+    run();
+    return () => {
+      alive = false;
+    };
   }, [user, isAdminView]);
 
-  // 일정 추가 함수
-  const addClass = useCallback((newClassInfo) => {
-    const { title, checkedDays, start, end } = newClassInfo;
+  const changeCount = useMemo(() => countChanges(saved, classes), [saved, classes]);
+  const hasChanges = changeCount > 0;
 
-    if (!checkedDays.length || t2m(start) >= t2m(end)) {
-      alert('입력값을 확인해주세요.');
-      return;
-    }
+  // 저장 안 한 채로 창을 닫거나 새로고침하면 브라우저가 한 번 물어봅니다.
+  useEffect(() => {
+    if (!hasChanges) return undefined;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasChanges]);
 
-    const palette = [
-      '#FFADAD', '#FFD6A5', '#FDFFB6', '#CAFFBF', '#9BF6FF', 
-      '#A0C4FF', '#BDB2FF', '#FFC6FF', '#E4F1EE', '#F8C8DC',
-    ];
-    let color = palette[Math.floor(Math.random() * palette.length)];
-    const found = classes.find((c) => c.title === title);
-    if (found) color = found.color;
+  // 지금 화면의 시간표 (콜백 안에서 최신 값을 쓰려고 ref 로도 들고 있음)
+  const classesRef = useRef(classes);
+  classesRef.current = classes;
 
-    const items = checkedDays.map((day) => ({
-      id: `temp_${Date.now()}_${Math.random()}`,
-      day, title, start, end, color,
-    }));
-    
-    // 일정 중복 확인 로직
-    const newStartTime = t2m(start);
-    const newEndTime = t2m(end);
-    const conflictingClasses = [];
-
-    const nonConflictingClasses = classes.filter(existingClass => {
-      if (!checkedDays.includes(existingClass.day)) return true;
-      const existingStartTime = t2m(existingClass.start);
-      const existingEndTime = t2m(existingClass.end);
-      const isOverlapping = Math.max(newStartTime, existingStartTime) < Math.min(newEndTime, existingEndTime);
-      
-      if (isOverlapping) {
-        conflictingClasses.push(existingClass);
-        return false;
-      }
-      return true;
-    });
-
-    if (conflictingClasses.length > 0) {
-      const confirmed = window.confirm(
-        "추가하려는 일정이 다른 일정과 겹칩니다.\n기존 일정을 삭제하고 새로운 일정을 추가하시겠습니까?"
-      );
-      if (!confirmed) return;
-    }
-    
-    setClasses([...nonConflictingClasses, ...items]);
-    setHasChanges(true);
-    
-  }, [classes]);
-
-  // 일정 삭제 함수
-  const deleteClass = useCallback((id) => {
-    if (window.confirm('삭제하시겠습니까?')) {
-      setClasses((prev) => prev.filter((c) => c.id !== id));
-      setHasChanges(true);
-    }
+  const commit = useCallback((next) => {
+    const prev = classesRef.current;
+    const value = typeof next === 'function' ? next(prev) : next;
+    history.current = [...history.current.slice(-19), prev];
+    setHistorySize(history.current.length);
+    classesRef.current = value;
+    setClasses(value);
+    return value;
   }, []);
 
-  // 변경사항 저장 함수
+  const undo = useCallback(() => {
+    const prev = history.current.pop();
+    setHistorySize(history.current.length);
+    if (prev) setClasses(prev);
+  }, []);
+
+  // 추가·수정: draft = { title, days, start, end, color }, opts = { replaceIds, conflictMode }
+  const upsert = useCallback(
+    (draft, opts) => {
+      const result = applyDraft(classesRef.current, draft, opts);
+      commit(result.classes);
+      return result;
+    },
+    [commit]
+  );
+
+  const removeIds = useCallback(
+    (ids) => commit((prev) => prev.filter((c) => !ids.includes(c.id))),
+    [commit]
+  );
+
+  const copyDayTo = useCallback(
+    (fromDay, toDays) => commit((prev) => copyDay(prev, fromDay, toDays)),
+    [commit]
+  );
+
+  const discardChanges = useCallback(() => {
+    commit(saved);
+  }, [commit, saved]);
+
   const handleSaveChanges = useCallback(async () => {
     setSaving(true);
     const { data, error } = await saveSchedules(user, classes);
     setSaving(false);
-
     if (error) {
-      alert('저장에 실패했습니다. 다시 시도해주세요.');
       console.error('Save Error:', error);
-    } else {
-      alert('변경사항이 성공적으로 저장되었습니다!');
-      setHasChanges(false);
-      if (data) {
-        const formatted = data.map((item) => ({
-          ...item,
-          start: item.start_time?.substring(0, 5),
-          end: item.end_time?.substring(0, 5),
-        }));
-        setClasses(formatted);
-      }
+      return { ok: false };
     }
+    const next = data || classes;
+    setClasses(next);
+    setSaved(next);
+    history.current = [];
+    setHistorySize(0);
+    return { ok: true };
   }, [user, classes]);
 
-  // 이 훅이 관리하는 모든 상태와 함수들을 반환합니다.
   return {
     studentName,
     loading,
+    loadError,
     saving,
     classes,
     hasChanges,
-    addClass,
-    deleteClass,
+    changeCount,
+    canUndo: historySize > 0,
+    upsert,
+    removeIds,
+    copyDayTo,
+    undo,
+    discardChanges,
     handleSaveChanges,
   };
 };

@@ -1,18 +1,5 @@
 import React from 'react';
-
-const formatTime = (time) => {
-  if (!time) return '';
-  const [h, m] = time.split(':').map(Number);
-  const suffix = h >= 12 ? '오후' : '오전';
-  const hour12 = ((h + 11) % 12) + 1;
-  return `${suffix} ${hour12}:${String(m).padStart(2, '0')}`;
-};
-
-const t2m = (t) => {
-  if (!t) return 0;
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
+import { t2m, formatTime } from '../../lib/timetable';
 
 const computeBlockRect = (cls, rowMeta, colMeta) => {
   const s = t2m(cls.start);
@@ -37,26 +24,37 @@ const computeBlockRect = (cls, rowMeta, colMeta) => {
   return { top, height, left: col.left, width: col.width };
 };
 
-const ClassBlock = ({ cls, rowMeta, colMeta, onDelete }) => {
+// 블록을 누르면 고치기 창이 열립니다 (예전의 작은 × 버튼 대신)
+const ClassBlock = ({ cls, rowMeta, colMeta, onOpen, lane = 0, lanes = 1, isNew }) => {
   const rect = computeBlockRect(cls, rowMeta, colMeta);
   if (!rect) return null;
+  const width = rect.width / lanes;
+  const short = rect.height < 34;
 
   return (
-    <div
-      className="class-block"
+    <button
+      type="button"
+      className={`class-block${isNew ? ' is-new' : ''}${short ? ' is-short' : ''}`}
       style={{
-        top: rect.top,
-        left: rect.left,
-        height: rect.height,
-        width: rect.width,
+        top: rect.top + 1,
+        left: rect.left + lane * width + 1,
+        height: Math.max(rect.height - 2, 12),
+        width: width - 2,
         background: cls.color,
       }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen?.(cls);
+      }}
+      title={`${cls.day} ${cls.title} ${cls.start}~${cls.end} (눌러서 고치기)`}
     >
-      <button className="delete-btn" onClick={() => onDelete(cls.id)}>×</button>
       <strong>{cls.title}</strong>
-      <br />
-      {formatTime(cls.start)} ~ {formatTime(cls.end)}
-    </div>
+      {!short && (
+        <span className="block-time">
+          {formatTime(cls.start)} ~ {formatTime(cls.end)}
+        </span>
+      )}
+    </button>
   );
 };
 
