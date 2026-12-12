@@ -269,14 +269,14 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 6px;
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.8rem;
 }
 
 .agenda-day {
   border: 1px solid var(--tt-line);
   background: #fff;
   border-radius: 12px;
-  padding: 0.45rem 0;
+  padding: 0.6rem 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -287,12 +287,8 @@
   color: var(--tt-text);
 }
 
-.agenda-day small { font-size: 0.7rem; font-weight: 400; color: var(--tt-muted); }
 .agenda-day.today { border-color: var(--tt-blue); }
 .agenda-day.on { background: var(--tt-blue); border-color: var(--tt-blue); color: #fff; }
-.agenda-day.on small { color: #dbe6ff; }
-
-.agenda-summary { font-size: 0.85rem; color: var(--tt-muted); margin: 0.25rem 0 0.6rem; }
 
 .agenda-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 

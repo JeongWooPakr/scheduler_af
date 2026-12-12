@@ -1,5 +1,5 @@
 import React from 'react';
-import { DAYS, dayAgenda, formatDuration, freeMinutes, t2m, todayDay } from '../../lib/timetable';
+import { DAYS, dayAgenda, formatDuration, t2m, todayDay } from '../../lib/timetable';
 
 // 휴대폰용 "하루 보기": 요일을 고르고 그날 일정을 큰 줄로 보여 줍니다
 const DayAgenda = ({ classes, day, onDayChange, onOpen, onAdd, onCopy }) => {
@@ -8,9 +8,7 @@ const DayAgenda = ({ classes, day, onDayChange, onOpen, onAdd, onCopy }) => {
   return (
     <div className="agenda">
       <div className="agenda-days" role="tablist">
-        {DAYS.map((d) => {
-          const count = classes.filter((c) => c.day === d).length;
-          return (
+        {DAYS.map((d) => (
             <button
               key={d}
               type="button"
@@ -20,14 +18,8 @@ const DayAgenda = ({ classes, day, onDayChange, onOpen, onAdd, onCopy }) => {
               onClick={() => onDayChange(d)}
             >
               <span>{d}</span>
-              <small>{count ? `${count}개` : '·'}</small>
             </button>
-          );
-        })}
-      </div>
-
-      <div className="agenda-summary">
-        {day}요일 · 일정 {list.length}개 · 비는 시간 {formatDuration(freeMinutes(classes, day)) || '없음'} (08~23시)
+        ))}
       </div>
 
       {list.length === 0 ? (
