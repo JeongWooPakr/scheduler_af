@@ -3,11 +3,12 @@ import { supabase } from '../../supabaseClient';
 import { PENALTY_POINTS } from './conductRules';
 import './StudentInfo.css';
 
-// 확인 시각 (교시 시작 + 5분 여유)
+// 확인 시각 (교시 시작 + 10분 여유)
+// 방학 의무 자습: 월~토 09:00~22:00. 0교시(08:00)는 확인하지 않습니다. 일요일은 의무 자습이 없습니다.
 const PRESETS = [
-  { slot: 'morning', label: '아침 09:05', time: '09:05' },
-  { slot: 'lunch', label: '점심 후 13:35', time: '13:35' },
-  { slot: 'dinner', label: '저녁 후 19:05', time: '19:05' },
+  { slot: 'morning', label: '아침 09:10', time: '09:10' },
+  { slot: 'lunch', label: '점심 후 13:40', time: '13:40' },
+  { slot: 'dinner', label: '저녁 후 19:10', time: '19:10' },
 ];
 
 const SLOT_LABEL = { morning: '아침', lunch: '점심 후', dinner: '저녁 후', manual: '수동' };
@@ -198,6 +199,7 @@ const AttendanceCheck = ({ students = [] }) => {
       <p className="info-message subtle">
         미등원·외출 명단에서 학생을 체크하고 "지각으로 표시"를 누르면 벌점이 쌓입니다. 관리형으로 체크된 학생 중, 확인 시각에 시간표가 비어 있는데(학원에 있어야 하는 시간) Awesome Manager에서 "입실"이 아닌 학생을 보여 줍니다.
         시각 버튼은 오늘 요일 시간표 기준이고, 좌석 상태는 지금 상태입니다.
+        의무 자습은 월~토 09:00~22:00이고, 0교시는 확인하지 않습니다.
       </p>
 
 
