@@ -14,11 +14,14 @@
 //   { "action": "check", "time": "09:05", "slot": "morning", "record": true }
 //   { "action": "seats" }   // 좌석 원본 (학생 정보 가져오기용)
 //   { "action": "layout" }  // 좌석 배치도 (좌석 위치, 방, 벽)
+//   { "action": "board" }   // 오늘 등원 현황판: 학생마다 09:10/13:40/19:10/지금 결과 (기록 안 남김)
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const AF_BASE = "https://awesomefactory.kr";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+// 하루 세 번 확인하는 시각 (등원 확인 탭 버튼과 같음)
+const BOARD_TIMES: Record<string, string> = { morning: "09:10", lunch: "13:40", dinner: "19:10" };
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -247,17 +250,10 @@ Deno.serve(async (req) => {
     const seatByNo = new Map(seats.map((s) => [s.seatNo, s]));
     const seatByName = new Map(seats.filter((s) => s.name).map((s) => [s.name, s]));
 
-    const rows = (infos || []).map((info) => {
-      const name = nameById.get(info.user_id) || "";
-      const busy = (busyById.get(info.user_id) || []).find((b) => b.start <= checkMinutes && checkMinutes < b.end);
-      const excused = (exceptionsById.get(info.user_id) || []).find(
-        (e) => e.start <= checkMinutes && checkMinutes < e.end,
-      );
-
-      // 좌석 번호 우선, 안 맞으면 이름으로 찾기
-      let seat = info.seat_no ? seatByNo.get(info.seat_no) : undefined;
-      if (!seat || !seat.name || (name && seat.name !== name)) seat = seatByName.get(name);
-
+    // 한 학생의 특정 시각 결과 (외부일정 > 예외 > 좌석 상태)
+    const judge = (userId: string, minutes: number, seat: Seat | undefined) => {
+      const busy = (busyById.get(userId) || []).find((b) => b.start <= minutes && minutes < b.end);
+      const excused = (exceptionsById.get(userId) || []).find((e) => e.start <= minutes && minutes < e.end);
       let result: string;
       if (busy) result = "외부일정";
       else if (excused) result = "예외";
@@ -265,24 +261,42 @@ Deno.serve(async (req) => {
       else if (seat.state === "입실") result = "등원";
       else if (seat.state === "외출") result = "외출";
       else result = "미등원";
+      return { result, busy_title: busy?.title || "", exception_reason: excused ? excused.reason || "예외" : "" };
+    };
 
-      return {
+    const rows = (infos || []).map((info) => {
+      const name = nameById.get(info.user_id) || "";
+
+      // 좌석 번호 우선, 안 맞으면 이름으로 찾기
+      let seat = info.seat_no ? seatByNo.get(info.seat_no) : undefined;
+      if (!seat || !seat.name || (name && seat.name !== name)) seat = seatByName.get(name);
+
+      const base = {
         user_id: info.user_id,
         name,
         seat_no: seat?.seatNo ?? info.seat_no ?? null,
         af_name: seat?.name || "",
         af_state: seat?.state || "",
-        busy_title: busy?.title || "",
-        exception_reason: excused ? excused.reason || "예외" : "",
         student_phone: info.student_phone || "",
         parent_phone: info.parent_phone || "",
-        result,
       };
+      if (action === "board") {
+        // 좌석은 한 번만 가져오고, 세 확인 시각과 지금을 한꺼번에 계산합니다.
+        const slots: Record<string, ReturnType<typeof judge>> = {};
+        for (const [key, t] of Object.entries(BOARD_TIMES)) slots[key] = judge(info.user_id, toMinutes(t), seat);
+        slots.now = judge(info.user_id, kst.minutes, seat);
+        return { ...base, ...slots.now, slots };
+      }
+      return { ...base, ...judge(info.user_id, checkMinutes, seat) };
     });
 
     rows.sort((a, b) => (a.seat_no ?? 999) - (b.seat_no ?? 999));
 
-    if (body.record || isCron) {
+    if (action === "board") {
+      return json({ date: kst.date, day, now: toHHMM(kst.minutes), times: BOARD_TIMES, rows });
+    }
+
+    if (body.record || (isCron && action === "check")) {
       const expected = rows.filter((r) => r.result !== "외부일정" && r.result !== "예외");
       if (expected.length) {
         const { error } = await admin.from("attendance_checks").insert(

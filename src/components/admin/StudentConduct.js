@@ -539,7 +539,7 @@ const StudentConduct = ({
                 </button>
               )}
               <button className="info-btn danger-btn" onClick={onMarkLate}>
-                지각 +{PENALTY_POINTS['지각']}
+                선택한 {checkedIds.size}명 지각 처리 (+{PENALTY_POINTS['지각']})
               </button>
             </div>
           )}

@@ -6,8 +6,11 @@ import './StudentInfo.css';
 // Awesome Manager 좌석 배치도를 그대로 그립니다. 좌석 위치는 AF의 seat_x / seat_y(픽셀)를 씁니다.
 const SEAT_W = 74;
 const SEAT_H = 56;
-const MIN_SCALE = 0.7; // 휴대폰에서 이보다 작아지면 옆으로 스크롤
-const FIT_ALL_MIN_SCALE = 0.4; // fitAll일 때 최소 배율
+// 배치도는 화면 폭에 맞춰 자동으로 키우거나 줄입니다.
+// 너무 작아지면 글자가 안 읽히므로 최소 배율 아래로는 줄이지 않고 옆으로 스크롤합니다.
+const MIN_SCALE = 0.85;
+const FIT_ALL_MIN_SCALE = 0.75; // fitAll(등원 확인 한눈에 보기)일 때 최소 배율
+const MAX_SCALE = 2; // 넓은 화면에서 최대로 키우는 배율
 
 // 하루 한 번 캐시 (cacheDaily). 브라우저 localStorage에 한국 날짜와 함께 저장합니다.
 export const LAYOUT_CACHE_KEY = 'seatmap-layout:v1';
@@ -120,12 +123,22 @@ const SeatMap = ({
     const el = wrapRef.current;
     if (!el || !bounds.w) return undefined;
     const min = fitAll ? FIT_ALL_MIN_SCALE : MIN_SCALE;
-    const fit = () => setScale(Math.max(min, Math.min(1, el.clientWidth / bounds.w)));
+    const fit = () => {
+      const byWidth = (el.clientWidth - 2) / bounds.w;
+      // 넓은 화면에서 키울 때는 세로가 화면을 넘지 않을 만큼만 (줄일 때는 폭 기준)
+      const byHeight = bounds.h ? (window.innerHeight * 0.8) / bounds.h : byWidth;
+      const next = byWidth > 1 ? Math.min(byWidth, Math.max(1, byHeight)) : byWidth;
+      setScale(Math.max(min, Math.min(MAX_SCALE, next)));
+    };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [bounds.w, fitAll]);
+    window.addEventListener('resize', fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [bounds.w, bounds.h, fitAll]);
 
   // AF가 같은 좌석을 두 번 보내는 경우가 있어 방+번호로 한 번만 남깁니다.
   const seats = useMemo(() => {

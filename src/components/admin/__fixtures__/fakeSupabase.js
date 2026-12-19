@@ -145,6 +145,17 @@ export const mockModule = {
       invoke: (name, { body }) => {
         const action = body.action || 'check';
         global.__fake.invokes.push(action);
+        if (action === 'board') {
+          const c = global.__fake.check;
+          const pick = (r) => ({ result: r.result, busy_title: r.busy_title, exception_reason: r.exception_reason });
+          const board = {
+            ...c,
+            now: c.time,
+            times: { morning: '09:10', lunch: '13:40', dinner: '19:10' },
+            rows: c.rows.map((r) => ({ ...r, slots: { morning: pick(r), lunch: pick(r), dinner: pick(r), now: pick(r) } })),
+          };
+          return Promise.resolve({ data: board, error: null });
+        }
         return Promise.resolve({ data: action === 'layout' ? global.__fake.layout : global.__fake.check, error: null });
       },
     },

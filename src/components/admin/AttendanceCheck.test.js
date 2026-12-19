@@ -66,14 +66,14 @@ test('시트처럼: 있어야 하는 학생 좌석을 누르면 체크되고, �
   expect(screen.getByText('1명 체크')).toBeInTheDocument();
   fireEvent.click(screen.getByTitle(/^2번 /));
 
-  fireEvent.click(screen.getByRole('button', { name: '지각 +1' }));
+  fireEvent.click(screen.getByRole('button', { name: '선택한 2명 지각 처리 (+1)' }));
   await waitFor(() => expect(global.__fake.inserts).toHaveLength(2));
   expect(global.__fake.inserts.map((i) => i.row.check_slot)).toEqual(['dinner', 'dinner']);
   await waitFor(() => expect(screen.getByTitle(/^1번 /)).toHaveTextContent('지각 처리'));
   expect(screen.queryByText(/명 체크$/)).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('tab', { name: '목록' }));
-  const row = screen.getByText('이미등').closest('li');
+  const row = screen.getAllByText('이미등').find((el) => el.closest('li')).closest('li');
   expect(within(row).getByText('지각')).toHaveClass('late-done');
 });
 
@@ -86,4 +86,22 @@ test('한 명만 체크하면 "다른 벌점"으로 시트를 열어 졸음 등�
   await waitFor(() => expect(screen.getByTitle(/^1번 /)).toHaveTextContent('벌점 +0.5'));
   expect(within(screen.getByRole('dialog')).getByRole('button', { name: '✓ 졸음 +0.5' })).toBeInTheDocument();
   expect(within(screen.getByRole('dialog')).getByText(/^벌점 20\.5/)).toBeInTheDocument();
+});
+
+test('19:10 확인을 누르면 지각 처리 안 된 미등원 학생이 미리 체크되고, 전체 해제·전체 선택이 된다', async () => {
+  render(<AttendanceCheck students={STUDENTS} />);
+  await waitFor(() => expect(screen.getByTitle(/^2번 /)).toBeInTheDocument());
+  fireEvent.click(screen.getByRole('button', { name: '저녁 후 19:10' }));
+  expect(await screen.findByRole('button', { name: '선택한 1명 지각 처리 (+1)' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '전체 해제' }));
+  expect(screen.queryByRole('button', { name: /지각 처리 \(/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '미등원 전체 선택' }));
+  expect(screen.getByRole('button', { name: '선택한 1명 지각 처리 (+1)' })).toBeInTheDocument();
+});
+
+test('오늘 등원 현황판: 지금 없는 학생 칩과 표가 보인다', async () => {
+  render(<AttendanceCheck students={STUDENTS} />);
+  expect(await screen.findByText('오늘 등원 현황')).toBeInTheDocument();
+  await waitFor(() => expect(document.querySelector('.att-board-table')).toBeInTheDocument());
+  expect(screen.getByRole('button', { name: /^지금 와야 하는데 없음/ })).toBeInTheDocument();
 });

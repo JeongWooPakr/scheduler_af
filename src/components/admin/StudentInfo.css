@@ -1397,3 +1397,122 @@ label.att-row {
   align-items: center;
   gap: 6px;
 }
+
+/* 오늘 등원 현황판 */
+.att-board {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--c-line);
+}
+.att-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.att-board-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.att-board-meta {
+  flex: 1;
+  color: var(--c-sub);
+  font-size: 12px;
+}
+.att-board-scroll {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+}
+.att-board-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.att-board-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 6px;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.att-board-table td {
+  padding: 3px 6px;
+  border-top: 1px solid var(--c-line);
+  white-space: nowrap;
+}
+.att-board-table .c-seat {
+  width: 40px;
+  color: var(--c-sub);
+  font-variant-numeric: tabular-nums;
+}
+.att-board-table .c-name {
+  font-weight: 600;
+}
+.att-board-table tr.row-missing td {
+  background: #fff5f5;
+}
+.b {
+  display: inline-block;
+  max-width: 110px;
+  margin-right: 3px;
+  padding: 1px 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.b-in {
+  background: #e7f6ec;
+  color: var(--c-green);
+}
+.b-miss {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+  font-weight: 600;
+}
+.b-out {
+  background: #fff4e0;
+  color: var(--c-amber);
+}
+.b-away {
+  background: var(--c-fill);
+  color: var(--c-sub);
+}
+.b-soon {
+  background: var(--c-blue-soft);
+  color: var(--c-blue);
+  opacity: 0.75;
+}
+.b-faint,
+.b-muted {
+  color: var(--c-sub);
+  opacity: 0.7;
+}
+.b-late {
+  border: 1px solid var(--c-red);
+  color: var(--c-red);
+  font-weight: 600;
+}
+.late-pick-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.late-pick-row > span {
+  flex: 1;
+  color: var(--c-red);
+  font-weight: 600;
+}

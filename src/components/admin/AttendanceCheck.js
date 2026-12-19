@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { PENALTY_POINTS } from './conductRules';
 import StudentConduct from './StudentConduct';
+import AttendanceBoard from './AttendanceBoard';
 import './StudentInfo.css';
 
 // 확인 시각 (교시 시작 + 10분 여유)
@@ -45,6 +46,9 @@ const periodOf = (slot, time) => {
   return 'dinner';
 };
 
+// 지각 처리 대상: 미등원이면서 이 교시에 아직 지각 기록이 없는 학생
+const missingIds = (rows, done) => (rows || []).filter((r) => r.result === '미등원' && !done.has(r.user_id)).map((r) => r.user_id);
+
 const todayKst = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 // 등원 확인 화면: 한 번 확인한 결과를 "좌석"(배치도)과 "목록" 두 보기로 봅니다. 탭은 그대로, 보기만 바뀝니다.
@@ -77,6 +81,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
   const [lateDone, setLateDone] = useState(new Set()); // 이 교시에 이미 지각 처리된 학생
   const [activeSlot, setActiveSlot] = useState(null);
   const [listSearch, setListSearch] = useState('');
+  const [lateVersion, setLateVersion] = useState(0); // 지각 처리하면 현황판이 다시 읽음
 
   const loadLateDone = useCallback(async (date, period) => {
     const { data } = await supabase
@@ -85,7 +90,9 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
       .eq('kind', '지각')
       .eq('occurred_on', date)
       .eq('check_slot', period);
-    setLateDone(new Set((data || []).map((r) => r.user_id)));
+    const done = new Set((data || []).map((r) => r.user_id));
+    setLateDone(done);
+    return done;
   }, []);
 
   const loadHistory = useCallback(async () => {
@@ -122,7 +129,9 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
     setSelected(null);
     setLateIds(new Set());
     setLateMessage('');
-    loadLateDone(data.date || todayKst(), periodOf(data.slot, data.time));
+    const done = await loadLateDone(data.date || todayKst(), periodOf(data.slot, data.time));
+    // 09:10 · 13:40 · 19:10 확인이면 아직 지각 처리 안 된 미등원 학생을 미리 전부 체크해 둡니다.
+    if (preset) setLateIds(new Set(missingIds(data.rows, done)));
   };
 
   // 좌석 보기에서 지각을 주거나 되돌렸을 때
@@ -188,6 +197,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
     }
     setLateIds(new Set());
     setLateDone((prev) => new Set([...prev, ...ids]));
+    setLateVersion((v) => v + 1);
     setLateMessage(
       `${toInsert.length}명 지각 처리했습니다.${already.size ? ` (${already.size}명은 이 교시에 이미 지각으로 기록돼 있어 건너뜀)` : ''}`
     );
@@ -200,6 +210,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
   const expected = rows.filter((r) => r.result !== '외부일정' && r.result !== '예외');
   const present = expected.filter((r) => r.result === '등원');
   const selectedFilter = FILTERS.find((f) => f.key === selected);
+  const missingToMark = missingIds(rows, lateDone);
 
   // 오늘 기록: 확인 회차별 미등원 명단
   const historyByRun = history.reduce((acc, row) => {
@@ -223,6 +234,8 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
           </button>
         </div>
       </div>
+      <AttendanceBoard lateVersion={lateVersion} />
+
       <div className="seg seg-time" role="group" aria-label="확인 시각">
         <button className={activeSlot === 'manual' ? 'active' : ''} onClick={() => runCheck(null)} disabled={loading}>
           지금
@@ -269,6 +282,19 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
               );
             })}
           </div>
+          {missingToMark.length > 0 && (
+            <div className="late-pick-row">
+              <span>
+                미등원 {missingToMark.length}명 중 {missingToMark.filter((id) => lateIds.has(id)).length}명 선택
+              </span>
+              <button className="info-btn secondary" onClick={() => setLateMany(missingToMark, true)}>
+                미등원 전체 선택
+              </button>
+              <button className="info-btn secondary" onClick={() => setLateIds(new Set())}>
+                전체 해제
+              </button>
+            </div>
+          )}
           {view === 'seats' && (
             <StudentConduct
               mode="seats"
@@ -339,7 +365,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
                 취소
               </button>
               <button className="info-btn danger-btn" onClick={markLate}>
-                지각 +{PENALTY_POINTS['지각']}
+                선택한 {lateIds.size}명 지각 처리 (+{PENALTY_POINTS['지각']})
               </button>
             </div>
           )}

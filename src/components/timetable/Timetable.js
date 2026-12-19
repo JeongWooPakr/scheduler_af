@@ -32,7 +32,8 @@ export default function Timetable({ user, isAdminView = false }) {
   const [copyFrom, setCopyFrom] = useState(null);
   const [toast, setToast] = useState(null);
   const [newIds, setNewIds] = useState(new Set());
-  const currentView = view || (isPhone ? 'day' : 'week');
+  // 관리자가 학생 시간표를 볼 때는 오늘 하루부터 (학생 본인 화면은 그대로)
+  const currentView = view || (isAdminView || isPhone ? 'day' : 'week');
 
   const showToast = useCallback((text, tone = 'ok') => {
     setToast({ text, tone, key: Date.now() });
@@ -120,7 +121,7 @@ export default function Timetable({ user, isAdminView = false }) {
         <div className="tt-tools">
           <div className="seg" role="tablist" aria-label="보기 방식">
             <button type="button" className={currentView === 'week' ? 'on' : ''} onClick={() => setView('week')}>주간</button>
-            <button type="button" className={currentView === 'day' ? 'on' : ''} onClick={() => setView('day')}>하루</button>
+            <button type="button" className={currentView === 'day' ? 'on' : ''} onClick={() => setView('day')}>{isAdminView ? '오늘' : '하루'}</button>
           </div>
           <button type="button" className="btn primary add-btn" onClick={() => openNew()}>+ 일정 넣기</button>
         </div>
