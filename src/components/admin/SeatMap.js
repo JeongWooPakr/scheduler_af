@@ -7,15 +7,71 @@ import './StudentInfo.css';
 const SEAT_W = 74;
 const SEAT_H = 56;
 const MIN_SCALE = 0.7; // 휴대폰에서 이보다 작아지면 옆으로 스크롤
+const FIT_ALL_MIN_SCALE = 0.4; // fitAll일 때 최소 배율
 
-const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, selectedId, selectedSeatNo, onPick, onPickEmpty }) => {
+// 하루 한 번 캐시 (cacheDaily). 브라우저 localStorage에 한국 날짜와 함께 저장합니다.
+export const LAYOUT_CACHE_KEY = 'seatmap-layout:v1';
+const kstDate = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+const readCachedLayout = () => {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(LAYOUT_CACHE_KEY) || 'null');
+    if (saved?.date === kstDate() && saved.data?.seats?.length) return saved;
+  } catch (e) {
+    // 깨진 값이면 새로 받습니다.
+  }
+  return null;
+};
+const writeCachedLayout = (data) => {
+  const saved = { date: kstDate(), fetchedAt: new Date().toISOString(), data };
+  try {
+    window.localStorage.setItem(LAYOUT_CACHE_KEY, JSON.stringify(saved));
+  } catch (e) {
+    // 저장 공간이 없으면 캐시 없이 씁니다.
+  }
+  return saved;
+};
+
+// 선택 props (등원 확인 탭에서 씀)
+//   hint       : 도면 위 안내 문구 (없으면 상벌점용 기본 문구)
+//   legend     : 범례 노드 (없으면 상벌점용 기본 범례)
+//   liveState  : false면 AF 실시간 입실/외출 왼쪽 띠를 그리지 않음 (기본 true)
+//   cacheDaily : true면 배치도를 하루 한 번만 AF에서 받고, 그날은 저장해 둔 것을 씀 (새로고침 버튼은 강제로 받음)
+//   pinned     : Map(학생 id → 좌석 번호). 이 학생들은 이름 매칭보다 먼저 그 좌석에 앉힘
+//                (오늘 등원 확인에서 찾은 좌석. 캐시된 배치도의 이름이 하루 지난 것이어도 위치가 틀리지 않게)
+//   student.label이 있으면 좌석에 그 이름을 보여 줍니다 (매칭은 student.name으로).
+const SeatMap = ({
+  students,
+  seatNoById,
+  managedIds,
+  renderBadge,
+  seatClass,
+  selectedId,
+  selectedSeatNo,
+  onPick,
+  onPickEmpty,
+  hint,
+  legend,
+  liveState = true,
+  cacheDaily = false,
+  pinned,
+  fitAll = false, // true면 도면 전체가 화면 폭에 들어오게 더 작게 줄임 (한 눈에 보기)
+}) => {
   const [layout, setLayout] = useState(null);
+  const [fetchedAt, setFetchedAt] = useState(null); // cacheDaily일 때 배치도를 받은 시각
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [scale, setScale] = useState(1);
   const wrapRef = useRef(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (force = false) => {
+    if (cacheDaily && !force) {
+      const saved = readCachedLayout();
+      if (saved) {
+        setLayout(saved.data);
+        setFetchedAt(saved.fetchedAt);
+        return;
+      }
+    }
     setLoading(true);
     setError('');
     const { data, error: invokeError } = await supabase.functions.invoke('attendance-check', {
@@ -34,7 +90,8 @@ const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, sel
       return;
     }
     setLayout(data);
-  }, []);
+    if (cacheDaily) setFetchedAt(writeCachedLayout(data).fetchedAt);
+  }, [cacheDaily]);
 
   useEffect(() => {
     load();
@@ -62,12 +119,13 @@ const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, sel
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el || !bounds.w) return undefined;
-    const fit = () => setScale(Math.max(MIN_SCALE, Math.min(1, el.clientWidth / bounds.w)));
+    const min = fitAll ? FIT_ALL_MIN_SCALE : MIN_SCALE;
+    const fit = () => setScale(Math.max(min, Math.min(1, el.clientWidth / bounds.w)));
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [bounds.w]);
+  }, [bounds.w, fitAll]);
 
   // AF가 같은 좌석을 두 번 보내는 경우가 있어 방+번호로 한 번만 남깁니다.
   const seats = useMemo(() => {
@@ -87,9 +145,19 @@ const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, sel
     const byName = new Map(students.filter((s) => s.name).map((s) => [s.name.replace(/\s/g, ''), s]));
     const map = new Map();
     const placed = new Set();
+    // 0) 오늘 확인된 좌석 번호가 있는 학생
+    if (pinned) {
+      students.forEach((s) => {
+        const no = Number(pinned.get(s.id));
+        if (no && !map.has(no)) {
+          map.set(no, s);
+          placed.add(s.id);
+        }
+      });
+    }
     seats.forEach((seat) => {
       const st = seat.name ? byName.get(seat.name.replace(/\s/g, '')) : null;
-      if (st && !placed.has(st.id)) {
+      if (st && !placed.has(st.id) && !map.has(seat.seatNo)) {
         map.set(seat.seatNo, st);
         placed.add(st.id);
       }
@@ -108,13 +176,13 @@ const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, sel
       }
     });
     return map;
-  }, [seats, students, seatNoById]);
+  }, [seats, students, seatNoById, pinned]);
 
   if (error)
     return (
       <div className="seatmap-status">
         <p className="info-message">{error}</p>
-        <button className="info-btn secondary small" onClick={load}>
+        <button className="info-btn secondary small" onClick={() => load(true)}>
           다시 시도
         </button>
       </div>
@@ -124,10 +192,25 @@ const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, sel
   return (
     <div className="seatmap">
       <div className="seatmap-tools">
-        <span className="info-message subtle">좌석을 누르면 벌점을 주거나 관리형으로 지정할 수 있어요. 빈 좌석을 누르면 학생을 앉힐 수 있어요.</span>
-        <button className="info-btn secondary small" onClick={load} disabled={loading}>
-          {loading ? '불러오는 중...' : '배치도 새로고침'}
-        </button>
+        {(hint ?? '좌석을 누르면 벌점을 주거나 관리형으로 지정할 수 있어요. 빈 좌석을 누르면 학생을 앉힐 수 있어요.') && (
+          <span className="info-message subtle">
+            {hint ?? '좌석을 누르면 벌점을 주거나 관리형으로 지정할 수 있어요. 빈 좌석을 누르면 학생을 앉힐 수 있어요.'}
+          </span>
+        )}
+        <span className="seatmap-refresh">
+          {cacheDaily && fetchedAt && (
+            <span className="info-message subtle" title="좌석 배치도는 하루 한 번 받아 옵니다">
+              {`배치도 ${new Date(fetchedAt).toLocaleTimeString('en-GB', {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'Asia/Seoul',
+              })}`}
+            </span>
+          )}
+          <button className="info-btn secondary small" onClick={() => load(true)} disabled={loading}>
+            {loading ? '불러오는 중…' : '새로고침'}
+          </button>
+        </span>
       </div>
       <div className="seatmap-scroll" ref={wrapRef}>
         <div className="seatmap-sizer" style={{ width: bounds.w * scale, height: bounds.h * scale }}>
@@ -161,18 +244,19 @@ const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, sel
                 if (managed) cls.push('managed');
                 if (student.id === selectedId) cls.push('selected');
               }
-              if (seat.state === '입실') cls.push('in');
-              else if (seat.state === '외출') cls.push('out');
+              if (liveState && seat.state === '입실') cls.push('in');
+              else if (liveState && seat.state === '외출') cls.push('out');
               return (
                 <button
                   key={`${seat.room}|${seat.seatNo}`}
+                  data-seat={seat.seatNo}
                   type="button"
                   className={cls.join(' ')}
                   style={{ ...at(seat), width: SEAT_W, height: SEAT_H }}
                   disabled={!student && !canPickEmpty}
                   title={
                     student
-                      ? `${seat.seatNo}번 ${student.name}${managed ? ' (관리형)' : ''}`
+                      ? `${seat.seatNo}번 ${student.label || student.name}${managed ? ' (관리형)' : ''}`
                       : seat.name
                         ? `${seat.seatNo}번 ${seat.name} (명단에 없음)`
                         : `${seat.seatNo}번 빈 좌석`
@@ -181,7 +265,7 @@ const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, sel
                 >
                   <span className="seat-no">{seat.seatNo}</span>
                   {managed && <span className="seat-managed">관리</span>}
-                  <span className="seat-name">{student?.name || seat.name || ''}</span>
+                  <span className="seat-name">{student?.label || student?.name || seat.name || ''}</span>
                   {student && <span className="seat-badge">{renderBadge?.(student)}</span>}
                 </button>
               );
@@ -189,6 +273,7 @@ const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, sel
           </div>
         </div>
       </div>
+      {legend ?? (
       <div className="seatmap-legend">
         <span>
           <i className="lg in" /> 입실
@@ -206,6 +291,7 @@ const SeatMap = ({ students, seatNoById, managedIds, renderBadge, seatClass, sel
           <i className="lg over" /> 커트라인 초과
         </span>
       </div>
+      )}
     </div>
   );
 };

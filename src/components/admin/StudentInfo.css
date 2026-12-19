@@ -682,3 +682,718 @@
   gap: 6px;
   align-items: center;
 }
+
+/* =====================================================================
+   관리자 화면 (2026-12): 흰 바탕, 옅은 색, 작은 글자. 좌석 배치도 모양은 위 원래 스타일 그대로.
+   색은 아래 변수만 바꾸면 됩니다.
+   ===================================================================== */
+:root {
+  --c-text: #191f28;
+  --c-body: #333d4b;
+  --c-sub: #8b95a1;
+  --c-line: #eef0f3;
+  --c-fill: #f4f5f7;
+  --c-blue: #3182f6;
+  --c-blue-soft: #e8f3ff;
+  --c-red: #f04452;
+  --c-red-soft: #fff0f1;
+  --c-amber: #e08a00;
+  --c-green: #12a150;
+}
+
+.info-page {
+  gap: 10px;
+  max-width: 880px;
+  color: var(--c-body);
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.page-head h2 {
+  margin: 0;
+  color: var(--c-text);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.att-meta {
+  margin: 0;
+  color: var(--c-sub);
+  font-size: 12px;
+}
+
+.info-btn {
+  padding: 0.45rem 0.8rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--c-blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.info-btn.secondary,
+.info-btn.danger-btn {
+  border: none;
+  background: var(--c-fill);
+  color: var(--c-body);
+}
+.info-btn.danger-btn:hover:not(:disabled) {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+}
+.info-btn.small {
+  padding: 0.3rem 0.6rem;
+  font-size: 12px;
+}
+.link-btn {
+  color: var(--c-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+.info-message.subtle {
+  color: var(--c-sub);
+}
+.info-message.error {
+  color: var(--c-red);
+}
+.info-message.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--c-blue-soft);
+  color: var(--c-body);
+  font-size: 13px;
+}
+
+/* 칩: 보기 전환·시각·숫자 */
+.seg,
+.chip-row {
+  display: flex;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.seg::-webkit-scrollbar,
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+.seg button,
+.att-chip,
+.att-chip.ok,
+.att-chip.danger,
+.att-chip.warn,
+.att-chip.muted {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-fill);
+  box-shadow: none;
+  color: var(--c-sub);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.seg button.active,
+.att-chip.active {
+  background: var(--c-blue-soft);
+  color: var(--c-blue);
+}
+.seg-view {
+  padding: 2px;
+  gap: 0;
+  border-radius: 8px;
+  background: var(--c-fill);
+}
+.seg-view button {
+  padding: 3px 12px;
+  border-radius: 6px;
+  background: transparent;
+}
+.seg-view button.active {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  color: var(--c-text);
+}
+.att-chip b {
+  margin-left: 2px;
+  color: var(--c-body);
+}
+.att-chip.ok b {
+  color: var(--c-green);
+}
+.att-chip.danger b {
+  color: var(--c-red);
+}
+.att-chip.warn b {
+  color: var(--c-amber);
+}
+.att-chip.active b {
+  color: var(--c-blue);
+}
+.student-search-input.info-search {
+  width: 100%;
+  max-width: 280px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* 명단 */
+.att-group {
+  border-top: 1px solid var(--c-line);
+}
+.att-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 2px;
+}
+.att-group h3,
+.att-group-head h3,
+.att-history h3 {
+  margin: 0;
+  color: var(--c-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.att-group.danger h3 {
+  color: var(--c-red);
+}
+.att-group.warn h3 {
+  color: var(--c-amber);
+}
+.att-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.att-list li + li {
+  border-top: 1px solid var(--c-line);
+}
+.att-list li.picked {
+  background: var(--c-blue-soft);
+}
+.att-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 0;
+}
+label.att-row {
+  cursor: pointer;
+}
+.att-row-check {
+  display: flex;
+  justify-content: center;
+  width: 18px;
+}
+.att-row-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--c-blue);
+}
+.att-row-seat {
+  min-width: 26px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.att-row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.att-row-name {
+  color: var(--c-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.att-row-sub {
+  overflow: hidden;
+  color: var(--c-sub);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.att-row-call {
+  display: flex;
+  gap: 4px;
+}
+.att-row-call a {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--c-fill);
+  color: var(--c-body);
+  font-size: 12px;
+  text-decoration: none;
+}
+.late-done {
+  color: var(--c-red);
+  font-size: 11px;
+  font-weight: 600;
+}
+.late-all {
+  color: var(--c-sub);
+  font-size: 12px;
+}
+.late-bar {
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+}
+.late-bar > span {
+  flex: 1;
+}
+.late-bar .info-btn.danger-btn {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+}
+.att-history,
+.exception-box {
+  padding: 10px 0 0;
+  border: none;
+  border-top: 1px solid var(--c-line);
+  border-radius: 0;
+  background: none;
+}
+.exception-toggle {
+  font-size: 13px;
+}
+
+/* 없는 학생 줄 */
+.missing-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.missing-count {
+  color: var(--c-red);
+  font-size: 13px;
+  font-weight: 700;
+}
+.missing-none {
+  color: var(--c-green);
+  font-size: 13px;
+  font-weight: 600;
+}
+.missing-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-red-soft);
+  color: var(--c-body);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.missing-chip b {
+  color: var(--c-red);
+}
+.missing-chip small {
+  color: var(--c-sub);
+  font-size: 11px;
+}
+
+/* 좌석 깜빡임 (위치 알려 줄 때) */
+.seatmap-seat.att-flash {
+  z-index: 2;
+  animation: seat-flash 0.6s ease-in-out 4;
+}
+@keyframes seat-flash {
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 6px rgba(240, 68, 82, 0.25);
+  }
+}
+
+/* 좌석을 누르면 아래에 붙는 시트 */
+.seatmap-pick {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+}
+.seatmap-pick strong {
+  color: var(--c-text);
+  font-size: 15px;
+}
+.pick-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font-size: 12px;
+  cursor: pointer;
+}
+.pick-status {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font-size: 11px;
+  font-weight: 600;
+}
+.pick-status.att-missing {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+}
+.pick-penalties {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.seatmap-pick .pick-penalty {
+  min-width: 0;
+  padding: 8px 4px;
+  border: none;
+  border-radius: 8px;
+  background: var(--c-fill);
+  color: var(--c-body);
+  font-size: 13px;
+}
+.seatmap-pick .pick-penalty b {
+  color: var(--c-red);
+}
+.pick-note {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .info-page {
+    font-size: 15px;
+  }
+  .att-row {
+    min-height: 48px;
+  }
+  .att-row-name {
+    font-size: 15px;
+  }
+  .student-search-input.info-search {
+    max-width: none;
+    font-size: 16px;
+  }
+  .pick-penalties {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .seatmap-pick .pick-penalty {
+    padding: 11px 4px;
+    font-size: 14px;
+  }
+  .pick-note {
+    font-size: 16px;
+  }
+}
+
+/* ---------- 크기: 컴퓨터는 적당히, 휴대폰은 토스 앱처럼 ---------- */
+@media (min-width: 769px) {
+  .info-page {
+    max-width: 760px;
+    font-size: 15px;
+  }
+  .page-head h2 {
+    font-size: 22px;
+  }
+  .att-meta {
+    font-size: 13px;
+  }
+  .seg button,
+  .att-chip,
+  .att-chip.ok,
+  .att-chip.danger,
+  .att-chip.warn,
+  .att-chip.muted,
+  .missing-chip,
+  .missing-count {
+    font-size: 14px;
+  }
+  .seg button,
+  .att-chip {
+    padding: 5px 12px;
+  }
+  .att-group h3,
+  .att-group-head h3,
+  .att-history h3 {
+    font-size: 16px;
+  }
+  .att-row {
+    min-height: 48px;
+  }
+  .att-row-name {
+    font-size: 15px;
+  }
+  .att-row-seat,
+  .att-row-call a {
+    font-size: 13px;
+  }
+  .info-btn {
+    font-size: 14px;
+  }
+  .student-search-input.info-search {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+}
+@media (max-width: 768px) {
+  .page-head h2 {
+    font-size: 22px;
+  }
+  .att-meta {
+    font-size: 13px;
+  }
+  .seg button,
+  .att-chip,
+  .att-chip.ok,
+  .att-chip.danger,
+  .att-chip.warn,
+  .att-chip.muted,
+  .missing-chip,
+  .missing-count {
+    font-size: 14px;
+  }
+  .seg button,
+  .att-chip {
+    padding: 6px 12px;
+  }
+  .att-group h3,
+  .att-group-head h3,
+  .att-history h3 {
+    font-size: 17px;
+  }
+  .att-row {
+    min-height: 56px;
+  }
+  .att-row-name {
+    font-size: 16px;
+  }
+  .att-row-sub,
+  .att-row-seat,
+  .att-row-call a {
+    font-size: 13px;
+  }
+  .att-row-call a {
+    padding: 5px 10px;
+  }
+}
+
+/* ---------- 글자 굵기: 얇게 (제목 600, 나머지 400~500) ---------- */
+.info-page,
+.info-page button,
+.info-page input {
+  font-weight: 400;
+}
+.page-head h2,
+.att-group h3,
+.att-group-head h3,
+.att-history h3,
+.seatmap-pick strong {
+  font-weight: 600;
+}
+.seg button,
+.att-chip,
+.att-chip b,
+.missing-chip,
+.missing-chip b,
+.missing-count,
+.missing-none,
+.att-row-name,
+.att-row-seat,
+.info-btn,
+.pick-status,
+.late-done,
+.seatmap-pick .pick-penalty,
+.seatmap-seat .seat-name {
+  font-weight: 500;
+}
+
+/* ---------- 좌석 보기 간격·피드백 ---------- */
+.seat-board {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.seat-board .info-message.toast {
+  margin: 0;
+}
+.missing-more {
+  padding: 3px 9px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.seatmap-seat .seat-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.seatmap-seat .seat-pen {
+  margin-top: 1px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--c-blue);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+}
+.seatmap-pick .pick-penalty.just {
+  background: var(--c-blue-soft);
+  color: var(--c-blue);
+}
+.seatmap-pick .pick-penalty.just b {
+  color: var(--c-blue);
+}
+
+/* 등원 확인 안의 좌석 보기: 도구 줄은 배치도 아래 작게 */
+.seat-board .seatmap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'map map'
+    'legend tools';
+  align-items: center;
+  row-gap: 6px;
+}
+.seat-board .seatmap-scroll {
+  grid-area: map;
+}
+.seat-board .seatmap-legend {
+  grid-area: legend;
+  margin: 0;
+}
+.seat-board .seatmap-tools {
+  grid-area: tools;
+  margin: 0;
+}
+.seat-board .seatmap-refresh {
+  gap: 6px;
+  font-size: 12px;
+}
+.seat-board .seatmap-refresh .info-message {
+  font-size: 12px;
+}
+.seat-board .seatmap-refresh .info-btn {
+  padding: 0;
+  background: none;
+  color: var(--c-blue);
+  font-size: 12px;
+}
+
+/* 좌석 보기 바탕은 흰색, 선만 */
+.seat-board .seatmap-scroll {
+  border: none;
+  background: #fff;
+}
+.seat-board .seatmap-room,
+.seat-board .seatmap-etc {
+  background: transparent;
+}
+.seat-board .seatmap-wall {
+  background: #d1d6db;
+}
+.seat-board .seatmap-seat {
+  border-color: #e5e8eb;
+  background: #fff;
+}
+.seat-board .seatmap-seat.empty,
+.seat-board .seatmap-seat.unknown {
+  border-color: #eef0f3;
+  background: #fff;
+  color: #b0b8c1;
+}
+.seat-board .seatmap-seat.over {
+  border-color: #ffc9ce;
+  background: var(--c-red-soft);
+}
+.seat-board .seatmap-seat.in {
+  border-left-color: #2f9e44;
+}
+.seat-board .seatmap-refresh .info-btn {
+  margin-left: 6px;
+}
+
+/* 시트처럼: 지금 있어야 하는 학생만 이름, 나머지는 번호만 */
+.seat-board .seatmap-seat.seat-other .seat-name,
+.seat-board .seatmap-seat.unknown .seat-name {
+  display: none;
+}
+/* 체크한 좌석 (안 온 학생) */
+.seat-board .seatmap-seat.seat-checked {
+  border: 2px solid var(--c-text);
+  background: #fff;
+}
+.seat-board .seatmap-seat.seat-checked::after {
+  content: '✓';
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--c-text);
+  color: #fff;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+.seatmap-legend .lg.checked {
+  border: 2px solid var(--c-text);
+  background: #fff;
+}
+.seat-board .late-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

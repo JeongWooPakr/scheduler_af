@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { PENALTY_POINTS } from './conductRules';
+import StudentConduct from './StudentConduct';
 import './StudentInfo.css';
 
 // 확인 시각 (교시 시작 + 10분 여유)
@@ -16,7 +17,7 @@ const SLOT_LABEL = { morning: '아침', lunch: '점심 후', dinner: '저녁 후
 const GROUPS = [
   { key: '미등원', title: '미등원', tone: 'danger' },
   { key: '외출', title: '외출 중', tone: 'warn' },
-  { key: '좌석없음', title: 'Awesome Manager 좌석을 못 찾음', tone: 'muted' },
+  { key: '좌석없음', title: '좌석 못 찾음', tone: 'muted' },
 ];
 
 // 요약 칸을 누르면 해당 명단만 보여 줍니다.
@@ -46,7 +47,26 @@ const periodOf = (slot, time) => {
 
 const todayKst = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
-const AttendanceCheck = ({ students = [] }) => {
+// 등원 확인 화면: 한 번 확인한 결과를 "좌석"(배치도)과 "목록" 두 보기로 봅니다. 탭은 그대로, 보기만 바뀝니다.
+const VIEW_KEY = 'attendance-view';
+const readView = () => {
+  try {
+    return window.localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'seats';
+  } catch (e) {
+    return 'seats';
+  }
+};
+
+const AttendanceCheck = ({ students = [], onOpenRecords }) => {
+  const [view, setViewState] = useState(readView);
+  const setView = (next) => {
+    setViewState(next);
+    try {
+      window.localStorage.setItem(VIEW_KEY, next);
+    } catch (e) {
+      // 저장 못 해도 괜찮음
+    }
+  };
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -81,6 +101,12 @@ const AttendanceCheck = ({ students = [] }) => {
     loadHistory();
   }, [loadHistory]);
 
+  // 탭을 열면 바로 "지금" 기준으로 확인해서 좌석표를 먼저 보여 줍니다. (기록은 남기지 않음)
+  useEffect(() => {
+    runCheck(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const runCheck = async (preset) => {
     setLoading(true);
     setError('');
@@ -98,6 +124,16 @@ const AttendanceCheck = ({ students = [] }) => {
     setLateMessage('');
     loadLateDone(data.date || todayKst(), periodOf(data.slot, data.time));
   };
+
+  // 좌석 보기에서 지각을 주거나 되돌렸을 때
+  const onLateChange = useCallback((id, done) => {
+    setLateDone((prev) => {
+      const next = new Set(prev);
+      if (done) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
 
   const toggleLate = (id) => {
     setLateIds((prev) => {
@@ -176,40 +212,43 @@ const AttendanceCheck = ({ students = [] }) => {
 
   return (
     <div className="info-page">
-      <div className="info-toolbar">
+      <div className="page-head">
         <h2>등원 확인</h2>
-        <button
-          className={`info-btn ${activeSlot === 'manual' ? '' : 'secondary'}`}
-          onClick={() => runCheck(null)}
-          disabled={loading}
-        >
-          지금 확인
+        <div className="seg seg-view" role="tablist" aria-label="보기">
+          <button role="tab" aria-selected={view === 'seats'} className={view === 'seats' ? 'active' : ''} onClick={() => setView('seats')}>
+            좌석
+          </button>
+          <button role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>
+            목록
+          </button>
+        </div>
+      </div>
+      <div className="seg seg-time" role="group" aria-label="확인 시각">
+        <button className={activeSlot === 'manual' ? 'active' : ''} onClick={() => runCheck(null)} disabled={loading}>
+          지금
         </button>
         {PRESETS.map((preset) => (
           <button
             key={preset.slot}
-            className={`info-btn ${activeSlot === preset.slot ? '' : 'secondary'}`}
+            className={activeSlot === preset.slot ? 'active' : ''}
             onClick={() => runCheck(preset)}
             disabled={loading}
           >
-            {preset.label} 기준
+            {preset.label}
           </button>
         ))}
       </div>
-      <p className="info-message subtle">
-        미등원·외출 명단에서 학생을 체크하고 "지각으로 표시"를 누르면 벌점이 쌓입니다. 관리형으로 체크된 학생 중, 확인 시각에 시간표가 비어 있는데(학원에 있어야 하는 시간) Awesome Manager에서 "입실"이 아닌 학생을 보여 줍니다.
-        시각 버튼은 오늘 요일 시간표 기준이고, 좌석 상태는 지금 상태입니다.
-        의무 자습은 월~토 09:00~22:00이고, 0교시는 확인하지 않습니다.
-      </p>
+      <p className="info-message subtle">의무 자습은 월~토 09:00~22:00이고, 0교시는 확인하지 않습니다.</p>
 
-
-      {loading && <p className="info-message">Awesome Manager에서 좌석 상태를 가져오는 중입니다...</p>}
+      {loading && <p className="info-message subtle">확인 중…</p>}
       {error && <p className="info-message error">확인 실패: {error}</p>}
 
-      {result && !loading && (
+      {result && (
         <>
-          <div className="att-summary">
-            <span>{result.date} ({result.day}) {result.time} 기준</span>
+          <p className="att-meta">
+            {result.date.slice(5).replace('-', '/')} ({result.day}) {result.time} 기준 · {PERIOD_LABEL[periodOf(result.slot, result.time)]} 교시
+          </p>
+          <div className="chip-row">
             {FILTERS.map((f) => {
               const count = rows.filter(f.match).length;
               if (!count && ['외출', '좌석없음', '예외'].includes(f.key)) return null;
@@ -217,29 +256,51 @@ const AttendanceCheck = ({ students = [] }) => {
                 <button
                   key={f.key}
                   className={`att-chip ${f.tone} ${selected === f.key ? 'active' : ''}`}
-                  onClick={() => setSelected(selected === f.key ? null : f.key)}
+                  onClick={() => {
+                    // 좌석 보기에서 숫자를 누르면 같은 화면에서 그 명단으로 넘어갑니다.
+                    if (view === 'seats') {
+                      setSelected(f.key);
+                      setView('list');
+                    } else setSelected(selected === f.key ? null : f.key);
+                  }}
                 >
-                  {f.label} {count}명
+                  {f.label} <b>{count}</b>
                 </button>
               );
             })}
           </div>
-          <p className="info-message subtle">숫자를 누르면 명단이 나옵니다. 다시 누르면 기본 화면(미등원·외출 명단)으로 돌아갑니다.</p>
-          <div className="info-toolbar">
-            <input
-              type="search"
-              className="student-search-input info-search"
-              placeholder="이름 또는 좌석 번호 검색"
-              value={listSearch}
-              onChange={(e) => setListSearch(e.target.value)}
+          {view === 'seats' && (
+            <StudentConduct
+              mode="seats"
+              embedded
+              students={students}
+              attendance={result}
+              lateDone={lateDone}
+              onLateChange={onLateChange}
+              onOpenRecords={onOpenRecords}
+              onShowMissingList={() => {
+                setSelected(null);
+                setView('list');
+              }}
+              checkedIds={lateIds}
+              onToggleCheck={toggleLate}
+              onClearChecks={() => setLateIds(new Set())}
+              onMarkLate={markLate}
             />
-            <span className="info-message subtle">
-              지각 기록 교시: {PERIOD_LABEL[periodOf(result.slot, result.time)]}
-            </span>
-          </div>
+          )}
+          {view === 'seats' && lateMessage && <p className="info-message">{lateMessage}</p>}
+          {view !== 'seats' && (
+          <>
+          <input
+            type="search"
+            className="student-search-input info-search"
+            placeholder="이름·좌석 검색"
+            value={listSearch}
+            onChange={(e) => setListSearch(e.target.value)}
+          />
           {keyword &&
             !(selectedFilter ? rows.filter(selectedFilter.match) : rows.filter((r) => GROUPS.some((g) => g.key === r.result)))
-              .some(matchesSearch) && <p className="info-message subtle">검색 결과가 없습니다.</p>}
+              .some(matchesSearch) && <p className="info-message subtle">검색 결과 없음</p>}
 
           {selectedFilter ? (
             <AttendanceTable
@@ -250,6 +311,7 @@ const AttendanceCheck = ({ students = [] }) => {
               lateDone={lateDone}
               onToggleLate={toggleLate}
               onSetLateMany={setLateMany}
+              showResult={selectedFilter.key === 'expected'}
             />
           ) : (
             GROUPS.map((group) => {
@@ -264,7 +326,7 @@ const AttendanceCheck = ({ students = [] }) => {
                   lateIds={lateIds}
                   lateDone={lateDone}
                   onToggleLate={toggleLate}
-              onSetLateMany={setLateMany}
+                  onSetLateMany={setLateMany}
                 />
               );
             })
@@ -273,26 +335,30 @@ const AttendanceCheck = ({ students = [] }) => {
           {lateIds.size > 0 && (
             <div className="late-bar">
               <span>{lateIds.size}명 선택됨</span>
-              <button className="info-btn danger-btn" onClick={markLate}>
-                지각으로 표시
-              </button>
               <button className="info-btn secondary" onClick={() => setLateIds(new Set())}>
-                선택 해제
+                취소
+              </button>
+              <button className="info-btn danger-btn" onClick={markLate}>
+                지각 +{PENALTY_POINTS['지각']}
               </button>
             </div>
           )}
           {lateMessage && <p className="info-message">{lateMessage}</p>}
 
           {expected.length > 0 && expected.length === present.length && (
-            <p className="info-message">등원 대상 학생이 모두 입실했습니다.</p>
+            <p className="info-message">모두 등원했어요.</p>
+          )}
+          </>
           )}
         </>
       )}
 
+
+      {view === 'list' && (
       <section className="att-history">
         <h3>오늘 확인 기록</h3>
         {Object.keys(historyByRun).length === 0 ? (
-          <p className="info-message subtle">아직 기록이 없습니다. 자동 확인이 켜지면 여기에 쌓입니다.</p>
+          <p className="info-message subtle">아직 기록 없음</p>
         ) : (
           <ul>
             {Object.entries(historyByRun).map(([run, info]) => (
@@ -304,80 +370,92 @@ const AttendanceCheck = ({ students = [] }) => {
           </ul>
         )}
       </section>
+      )}
     </div>
   );
 };
 
-const AttendanceTable = ({ title, tone, list, lateIds, lateDone, onToggleLate, onSetLateMany }) => {
+// 좌석 색 (좌석 · 상벌점 탭에서 씀)
+//   등원 → 초록, 미등원 → 빨강, 외출 → 주황, 학원·다른 일정/예외 → 색 없음(흰색)
+const SEAT_TONE = { 등원: 'att-in', 미등원: 'att-missing', 외출: 'att-out', 외부일정: 'att-away', 예외: 'att-away' };
+
+// 명단: 한 줄에 [지각 체크] [좌석] [이름 · 일정] [전화] — 좌석 번호와 이름이 붙어 한눈에 읽히게
+const AttendanceTable = ({ title, tone, list, lateIds, lateDone, onToggleLate, onSetLateMany, showResult = false }) => {
   const canMark = list.some((r) => MARKABLE.includes(r.result));
   const selectable = list.filter((r) => MARKABLE.includes(r.result) && !lateDone.has(r.user_id)).map((r) => r.user_id);
   const allChecked = selectable.length > 0 && selectable.every((id) => lateIds.has(id));
   const someChecked = selectable.some((id) => lateIds.has(id));
   return (
-  <section className={`att-group ${tone}`}>
-    <h3>{title}</h3>
-    {list.length === 0 ? (
-      <p className="info-message subtle">해당 학생이 없습니다.</p>
-    ) : (
-      <table className="info-table">
-        <thead>
-          <tr>
-            {canMark && (
-              <th className="center">
-                <label className="late-all">
-                  <input
-                    type="checkbox"
-                    checked={allChecked}
-                    disabled={!selectable.length}
-                    ref={(el) => {
-                      if (el) el.indeterminate = someChecked && !allChecked;
-                    }}
-                    onChange={() => onSetLateMany(selectable, !allChecked)}
-                    title="이 명단 전체 선택"
-                  />
-                  지각
-                </label>
-              </th>
-            )}
-            <th>좌석</th>
-            <th>이름</th>
-            <th>결과</th>
-            <th>좌석 상태</th>
-            <th>외부 일정 / 예외</th>
-            <th>학생 연락처</th>
-            <th>학부모 연락처</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((r) => (
-            <tr key={r.user_id}>
-              {canMark && (
-                <td className="center">
-                  {MARKABLE.includes(r.result) &&
-                    (lateDone.has(r.user_id) ? (
-                      <span className="late-done">지각 처리됨</span>
-                    ) : (
-                      <input type="checkbox" checked={lateIds.has(r.user_id)} onChange={() => onToggleLate(r.user_id)} />
-                    ))}
-                </td>
-              )}
-              <td>{r.seat_no ?? '-'}</td>
-              <td className="name">
-                {r.name}
-                {r.af_name && r.af_name !== r.name ? ` (좌석: ${r.af_name})` : ''}
-              </td>
-              <td>{r.result}</td>
-              <td>{r.af_state || '없음'}</td>
-              <td>{r.busy_title || r.exception_reason || '-'}</td>
-              <td>{r.student_phone || '-'}</td>
-              <td>{r.parent_phone || '-'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    )}
-  </section>
+    <section className={`att-group ${tone}`}>
+      <div className="att-group-head">
+        <h3>{title}</h3>
+        {canMark && selectable.length > 0 && (
+          <label className="late-all">
+            <input
+              type="checkbox"
+              checked={allChecked}
+              ref={(el) => {
+                if (el) el.indeterminate = someChecked && !allChecked;
+              }}
+              onChange={() => onSetLateMany(selectable, !allChecked)}
+            />
+            전체
+          </label>
+        )}
+      </div>
+      {list.length === 0 ? (
+        <p className="info-message subtle">없음</p>
+      ) : (
+        <ul className={`att-list ${canMark ? 'markable' : ''}`}>
+          {list.map((r) => {
+            const markable = MARKABLE.includes(r.result);
+            const done = markable && lateDone.has(r.user_id);
+            const sub = [
+              showResult ? r.result : '',
+              r.busy_title || r.exception_reason,
+              r.af_name && r.af_name !== r.name ? `좌석 이름 ${r.af_name}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            const Row = markable && !done ? 'label' : 'div';
+            return (
+              <li key={r.user_id} className={lateIds.has(r.user_id) ? 'picked' : ''}>
+                <Row className="att-row">
+                  {canMark && (
+                    <span className="att-row-check">
+                      {markable &&
+                        (done ? (
+                          <span className="late-done">지각</span>
+                        ) : (
+                          <input
+                            type="checkbox"
+                            aria-label={`${r.name} 지각 선택`}
+                            checked={lateIds.has(r.user_id)}
+                            onChange={() => onToggleLate(r.user_id)}
+                          />
+                        ))}
+                    </span>
+                  )}
+                  <span className="att-row-seat">{r.seat_no ?? '–'}</span>
+                  <span className="att-row-main">
+                    <span className="att-row-name">{r.name}</span>
+                    {sub && <span className="att-row-sub">{sub}</span>}
+                  </span>
+                  <span className="att-row-call">
+                    {r.student_phone && <a href={`tel:${r.student_phone}`}>학생</a>}
+                    {r.parent_phone && <a href={`tel:${r.parent_phone}`}>부모</a>}
+                  </span>
+                </Row>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 };
 
 export default AttendanceCheck;
+
+// 좌석 · 상벌점 탭이 같은 규칙을 쓰도록 내보냅니다.
+export { PRESETS, PERIOD_LABEL, MARKABLE, SEAT_TONE, periodOf };

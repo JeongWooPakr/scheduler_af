@@ -1,0 +1,89 @@
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import AttendanceCheck from './AttendanceCheck';
+import { freshState, STUDENTS } from './__fixtures__/fakeSupabase';
+
+jest.mock('../../supabaseClient', () => require('./__fixtures__/fakeSupabase').mockModule);
+
+beforeEach(() => {
+  global.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  Element.prototype.scrollIntoView = () => {};
+  global.__fake = freshState();
+  window.localStorage.clear();
+});
+
+test('처음에는 같은 화면의 좌석 보기: 확인 한 번 + 배치도, 없는 학생만 빨갛게', async () => {
+  render(<AttendanceCheck students={STUDENTS} />);
+  await waitFor(() => expect(screen.getByTitle(/^2번 /)).toHaveClass('att-missing'));
+  expect(screen.getByTitle(/^4번 /)).toHaveClass('att-missing'); // 외출
+  expect(screen.getByTitle(/^1번 /)).toHaveClass('seat-in');
+  expect(screen.getByTitle(/^3번 /)).toHaveClass('seat-away');
+  // 등원 확인은 한 번만 부르고(좌석 보기가 따로 부르지 않음), 기록은 남기지 않음
+  expect(global.__fake.invokes.filter((a) => a === 'check')).toHaveLength(1);
+  expect(global.__fake.inserts).toHaveLength(0);
+});
+
+test('좌석 ↔ 목록은 탭이 아니라 같은 화면 안에서 바뀌고, 숫자 칩을 누르면 그 명단으로 간다', async () => {
+  render(<AttendanceCheck students={STUDENTS} />);
+  await waitFor(() => expect(screen.getByTitle(/^2번 /)).toBeInTheDocument());
+
+  fireEvent.click(screen.getByRole('tab', { name: '목록' }));
+  expect(screen.queryByTitle(/^2번 /)).not.toBeInTheDocument();
+  expect(screen.getByText(/^미등원 \(1\)/)).toBeInTheDocument();
+  expect(screen.getByText(/^외출 중 \(1\)/)).toBeInTheDocument();
+  expect(window.localStorage.getItem('attendance-view')).toBe('list');
+
+  fireEvent.click(screen.getByRole('tab', { name: '좌석' }));
+  expect(await screen.findByTitle(/^2번 /)).toBeInTheDocument();
+  // 배치도는 그날 캐시를 다시 쓰므로 한 번만 받음
+  expect(global.__fake.invokes.filter((a) => a === 'layout')).toHaveLength(1);
+
+  // 좌석 보기에서 "미등원" 숫자 칩 → 목록 보기, 미등원만
+  const chip = screen.getAllByRole('button').find((b) => /^미등원/.test(b.textContent) && b.classList.contains('att-chip'));
+  fireEvent.click(chip);
+  expect(screen.getByText(/^미등원 \(1\)/)).toBeInTheDocument();
+  expect(screen.queryByText(/^외출 중 \(1\)/)).not.toBeInTheDocument();
+});
+
+test('시트처럼: 있어야 하는 학생 좌석을 누르면 체크되고, 아래 막대에서 지각 +1', async () => {
+  window.confirm = () => true;
+  render(<AttendanceCheck students={STUDENTS} />);
+  await waitFor(() => expect(screen.getByTitle(/^2번 /)).toHaveClass('att-missing'));
+  // 관리형 아님(5번)은 이름이 숨겨지는 좌석
+  expect(screen.getByTitle(/^5번 /)).toHaveClass('seat-other');
+
+  // AF는 등원이라지만 실제로 없는 1번, 미등원 2번을 체크
+  fireEvent.click(screen.getByTitle(/^1번 /));
+  fireEvent.click(screen.getByTitle(/^2번 /));
+  expect(screen.getByTitle(/^1번 /)).toHaveClass('seat-checked');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByText('2명 체크')).toBeInTheDocument();
+
+  // 한 번 더 누르면 체크 해제
+  fireEvent.click(screen.getByTitle(/^2번 /));
+  expect(screen.getByText('1명 체크')).toBeInTheDocument();
+  fireEvent.click(screen.getByTitle(/^2번 /));
+
+  fireEvent.click(screen.getByRole('button', { name: '지각 +1' }));
+  await waitFor(() => expect(global.__fake.inserts).toHaveLength(2));
+  expect(global.__fake.inserts.map((i) => i.row.check_slot)).toEqual(['dinner', 'dinner']);
+  await waitFor(() => expect(screen.getByTitle(/^1번 /)).toHaveTextContent('지각 처리'));
+  expect(screen.queryByText(/명 체크$/)).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('tab', { name: '목록' }));
+  const row = screen.getByText('이미등').closest('li');
+  expect(within(row).getByText('지각')).toHaveClass('late-done');
+});
+
+test('한 명만 체크하면 "다른 벌점"으로 시트를 열어 졸음 등을 줄 수 있고, 바로 좌석에 보인다', async () => {
+  render(<AttendanceCheck students={STUDENTS} />);
+  await waitFor(() => expect(screen.getByTitle(/^1번 /)).toBeInTheDocument());
+  fireEvent.click(screen.getByTitle(/^1번 /));
+  fireEvent.click(screen.getByRole('button', { name: '다른 벌점' }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '졸음 +0.5' }));
+  await waitFor(() => expect(screen.getByTitle(/^1번 /)).toHaveTextContent('벌점 +0.5'));
+  expect(within(screen.getByRole('dialog')).getByRole('button', { name: '✓ 졸음 +0.5' })).toBeInTheDocument();
+  expect(within(screen.getByRole('dialog')).getByText(/^벌점 20\.5/)).toBeInTheDocument();
+});

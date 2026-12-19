@@ -1,11 +1,37 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { CUTLINE, PENALTIES, PENALTY_POINTS, todayKst, weekStartKst } from './conductRules';
 import SeatMap from './SeatMap';
+import { PRESETS, PERIOD_LABEL, MARKABLE, periodOf } from './AttendanceCheck';
 import './StudentInfo.css';
 
-// 상벌점 탭: 벌점 입력, 학생별 누적 확인, 기록 삭제(잘못 누른 경우)
-const StudentConduct = ({ students }) => {
+// 두 탭이 이 컴포넌트를 씁니다.
+//   mode="seats" (좌석 탭): 좌석 배치도 하나. 지금 있어야 하는데 없는 좌석(미등원·외출)만 빨간색,
+//                나머지는 연한 회색. 맨 위에 없는 학생 이름·좌석, 좌석을 누르면 아래에서 벌점 버튼이 올라옴.
+//   mode="list"  (상벌점 탭): 벌점 입력, 학생별 누적, 기록 보기·지우기, 초기화.
+//   embedded     : 등원 확인 화면 안의 "좌석" 보기로 들어갈 때. 등원 확인 결과(attendance)와
+//                  지각 처리 상태(lateDone)는 부모가 갖고, 여기서는 제목·시각 버튼을 그리지 않습니다.
+
+const NO_LATE = new Set();
+const MISSING_CHIPS = 4; // 맨 위에 이름으로 보여 줄 최대 인원
+const EXPECTED = ['등원', '미등원', '외출']; // 지금 자리에 있어야 하는 학생 (좌석에 이름이 보이고 체크할 수 있음)
+
+const StudentConduct = ({
+  students,
+  mode = 'list',
+  focusId = null,
+  onOpenRecords,
+  embedded = false,
+  attendance = null,
+  lateDone: lateDoneProp,
+  onLateChange,
+  onShowMissingList,
+  // 등원 확인 화면에서 시트처럼 "안 온 학생 체크"할 때 (부모가 체크 목록과 지각 처리를 가짐)
+  checkedIds,
+  onToggleCheck,
+  onClearChecks,
+  onMarkLate,
+}) => {
   const [records, setRecords] = useState([]);
   const [managedIds, setManagedIds] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -16,28 +42,43 @@ const StudentConduct = ({ students }) => {
   const [pickSearch, setPickSearch] = useState('');
   const [date, setDate] = useState(todayKst());
   const [note, setNote] = useState('');
-  const [detailId, setDetailId] = useState(null);
+  const [detailId, setDetailId] = useState(focusId);
   const [busy, setBusy] = useState(false);
   const [resets, setResets] = useState([]);
   const [seatNoById, setSeatNoById] = useState(new Map());
   const [pickedSeat, setPickedSeat] = useState(null); // 배치도에서 누른 좌석
   const [emptySeat, setEmptySeat] = useState(null); // 배치도에서 누른 빈 좌석
   const [assignId, setAssignId] = useState('');
-  const [view, setView] = useState(() => {
-    try {
-      return localStorage.getItem('conduct-view') || 'map';
-    } catch (e) {
-      return 'map';
-    }
-  });
-  const changeView = (next) => {
-    setView(next);
-    try {
-      localStorage.setItem('conduct-view', next);
-    } catch (e) {
-      // 저장 못 해도 괜찮음
-    }
-  };
+  // 등원 확인 결과 (좌석 색)
+  const [attOwn, setAtt] = useState(null);
+  const att = embedded ? attendance : attOwn;
+  const [attLoading, setAttLoading] = useState(false);
+  const [attError, setAttError] = useState('');
+  const [lateDoneOwn, setLateDoneOwn] = useState(new Set()); // 이 교시에 이미 지각 처리된 학생
+  const lateDone = embedded ? lateDoneProp || NO_LATE : lateDoneOwn;
+  const setLateFor = useCallback(
+    (userId, done) => {
+      if (embedded) {
+        onLateChange?.(userId, done);
+        return;
+      }
+      setLateDoneOwn((prev) => {
+        const next = new Set(prev);
+        if (done) next.add(userId);
+        else next.delete(userId);
+        return next;
+      });
+    },
+    [embedded, onLateChange]
+  );
+  const [lastAdded, setLastAdded] = useState(null); // 방금 준 벌점 (되돌리기용)
+  const [justKind, setJustKind] = useState(''); // 방금 누른 벌점 버튼 (✓ 표시)
+  const justTimer = useRef(null);
+  const msgTimer = useRef(null);
+  const attRequested = useRef(false);
+  const [flashId, setFlashId] = useState(null); // 맨 위 이름을 눌렀을 때 깜빡일 좌석
+  const flashTimer = useRef(null);
+  const view = mode === 'seats' ? 'map' : 'list';
 
   const load = useCallback(async () => {
     const [{ data, error }, { data: infos }, { data: resetRows }] = await Promise.all([
@@ -60,6 +101,64 @@ const StudentConduct = ({ students }) => {
   useEffect(() => {
     load();
   }, [load]);
+
+  // 등원 상태 가져오기 (Awesome Manager 좌석 상태 + 시간표). 기록은 남기지 않습니다.
+  const runAttendance = useCallback(async (preset) => {
+    setAttLoading(true);
+    setAttError('');
+    const body = preset ? { time: preset.time, slot: preset.slot } : { slot: 'manual' };
+    const { data, error } = await supabase.functions.invoke('attendance-check', { body });
+    setAttLoading(false);
+    if (error || data?.error) {
+      setAttError(data?.error || error.message);
+      return;
+    }
+    setAtt(data);
+    const { data: done } = await supabase
+      .from('student_points')
+      .select('user_id')
+      .eq('kind', '지각')
+      .eq('occurred_on', data.date || todayKst())
+      .eq('check_slot', periodOf(data.slot, data.time));
+    setLateDoneOwn(new Set((done || []).map((r) => r.user_id)));
+  }, []);
+
+  // 좌석 배치도를 처음 볼 때 한 번 "지금" 기준으로 확인합니다.
+  useEffect(() => {
+    if (view === 'map' && !embedded && !attRequested.current) {
+      attRequested.current = true;
+      runAttendance(null);
+    }
+  }, [view, embedded, runAttendance]);
+
+  const attById = useMemo(() => new Map((att?.rows || []).map((r) => [r.user_id, r])), [att]);
+  const pinnedSeats = useMemo(
+    () =>
+      new Map(
+        (att?.rows || []).filter((r) => r.result !== '좌석없음' && r.seat_no).map((r) => [r.user_id, r.seat_no])
+      ),
+    [att]
+  );
+  const attPeriod = att ? periodOf(att.slot, att.time) : null;
+  // 지금 있어야 하는데 없는 학생 (좌석이 있는 미등원·외출)
+  const missing = useMemo(
+    () =>
+      (att?.rows || [])
+        .filter((r) => MARKABLE.includes(r.result) && r.seat_no)
+        .sort((a, b) => a.seat_no - b.seat_no),
+    [att]
+  );
+  const isMissing = (userId) => MARKABLE.includes(attById.get(userId)?.result);
+
+  // 이름을 누르면 그 좌석으로 스크롤하고 잠깐 깜빡입니다.
+  const flashSeat = (r) => {
+    setFlashId(r.user_id);
+    clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlashId(null), 2400);
+    const el = document.querySelector(`.seatmap [data-seat="${r.seat_no}"]`);
+    if (el?.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  };
+  useEffect(() => () => clearTimeout(flashTimer.current), []);
 
   const nameById = useMemo(() => new Map(students.map((s) => [s.id, s.name])), [students]);
   const weekStart = weekStartKst();
@@ -98,6 +197,16 @@ const StudentConduct = ({ students }) => {
     return map;
   }, [records, students, weekStart, isActive]);
 
+  // 고른 날짜에 준 벌점 합계 (좌석에 "+1"처럼 바로 보이게)
+  const dayPenalty = useMemo(() => {
+    const map = new Map();
+    records.forEach((r) => {
+      if (r.kind === '상점' || r.occurred_on !== date || !isActive(r)) return;
+      map.set(r.user_id, (map.get(r.user_id) || 0) + Number(r.points));
+    });
+    return map;
+  }, [records, date, isActive]);
+
   const rows = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     return students
@@ -107,26 +216,70 @@ const StudentConduct = ({ students }) => {
       .sort((a, b) => b.penalty - a.penalty || (a.student.name || '').localeCompare(b.student.name || ''));
   }, [students, summary, search, managedOnly, managedIds]);
 
+  // 이 학생의 지각이 오늘 등원 확인과 연결되는지 (미등원·외출이면 교시를 같이 기록해 중복을 막음)
+  const lateFromCheck = (userId) => {
+    const row = attById.get(userId);
+    return !!row && MARKABLE.includes(row.result) && date === (att?.date || todayKst());
+  };
+
   const addPenalty = async (kind) => {
     if (!targetId) {
       setMessage('먼저 학생을 고르세요.');
       return;
     }
+    const linked = kind === '지각' && lateFromCheck(targetId);
+    if (linked && lateDone.has(targetId)) {
+      setMessage(`${nameById.get(targetId)} · ${PERIOD_LABEL[attPeriod]} 교시 지각은 이미 기록됨`);
+      return;
+    }
     setBusy(true);
-    const { error } = await supabase.from('student_points').insert({
+    const row = {
       user_id: targetId,
       kind,
       points: PENALTY_POINTS[kind],
-      note: note.trim() || null,
+      note: note.trim() || (linked ? `${PERIOD_LABEL[attPeriod]} ${att.time} 등원 확인` : null),
       occurred_on: date,
-    });
+    };
+    if (linked) row.check_slot = attPeriod;
+    const { data: saved, error } = await supabase
+      .from('student_points')
+      .insert(row)
+      .select('id, user_id, kind, points, note, occurred_on, created_at')
+      .single();
     setBusy(false);
     if (error) {
       setMessage(`저장 실패: ${error.message}`);
       return;
     }
-    setMessage(`${nameById.get(targetId)} 학생에게 ${kind} 벌점 ${PENALTY_POINTS[kind]}점을 기록했습니다.`);
+    // 다시 불러오기를 기다리지 않고 바로 화면에 반영
+    if (saved?.id) setRecords((prev) => [{ ...row, ...saved }, ...prev]);
+    const text = `${nameById.get(targetId)} · ${kind} +${PENALTY_POINTS[kind]}`;
+    setMessage(text);
+    setJustKind(kind);
+    clearTimeout(justTimer.current);
+    justTimer.current = setTimeout(() => setJustKind(''), 1500);
+    clearTimeout(msgTimer.current);
+    msgTimer.current = setTimeout(() => {
+      setMessage((m) => (m === text ? '' : m));
+    }, 6000);
+    setLastAdded(saved?.id ? { id: saved.id, text, userId: targetId, linked } : null);
+    if (linked) setLateFor(targetId, true);
     setNote('');
+    load();
+  };
+
+  // 방금 준 벌점 되돌리기 (잘못 누른 경우)
+  const undoLast = async () => {
+    if (!lastAdded) return;
+    const { error } = await supabase.from('student_points').delete().eq('id', lastAdded.id);
+    if (error) {
+      setMessage(`되돌리기 실패: ${error.message}`);
+      return;
+    }
+    setRecords((prev) => prev.filter((r) => r.id !== lastAdded.id));
+    if (lastAdded.linked) setLateFor(lastAdded.userId, false);
+    setMessage(`되돌림: ${lastAdded.text}`);
+    setLastAdded(null);
     load();
   };
 
@@ -184,19 +337,32 @@ const StudentConduct = ({ students }) => {
     load();
   };
 
-  if (loading) return <div>상벌점을 불러오는 중입니다...</div>;
+  if (loading) return <p className="info-message subtle">불러오는 중…</p>;
 
   const detailRecords = detailId ? records.filter((r) => r.user_id === detailId) : [];
 
-  return (
-    <div className="info-page">
-      <div className="info-toolbar">
-        <h2>상벌점</h2>
-        <span className="info-message subtle">
-          {PENALTIES.map((p) => `${p.kind} ${p.points}`).join(' · ')} · 커트라인 {CUTLINE}점 · 한 주 벌점 0이면 상점 1점(월요일 자동)
-        </span>
-      </div>
+  // 저장 결과 알림 (+ 방금 준 벌점 되돌리기)
+  const toast = message ? (
+    <p className="info-message toast">
+      {message}
+      {lastAdded && message === lastAdded.text && (
+        <button className="link-btn" onClick={undoLast}>
+          되돌리기
+        </button>
+      )}
+    </p>
+  ) : null;
 
+  return (
+    <div className={embedded ? 'seat-board' : 'info-page'}>
+      {!embedded && (
+      <div className="page-head">
+        <h2>{view === 'map' ? '좌석' : '상벌점'}</h2>
+        {view === 'list' && <span className="info-message subtle">커트라인 {CUTLINE}점</span>}
+      </div>
+      )}
+
+      {view === 'list' && (
       <section className="conduct-entry">
         <input
           type="search"
@@ -231,30 +397,103 @@ const StudentConduct = ({ students }) => {
           </button>
         ))}
       </section>
-      {message && <p className="info-message">{message}</p>}
-
-      <div className="view-switch">
-        <button className={view === 'map' ? 'active' : ''} onClick={() => changeView('map')}>
-          좌석 배치도
-        </button>
-        <button className={view === 'list' ? 'active' : ''} onClick={() => changeView('list')}>
-          목록
-        </button>
-      </div>
+      )}
+      {message && !(view === 'map' && targetId) && toast}
 
       {view === 'map' && (
         <>
+          {!embedded && (
+          <div className="seg" role="group" aria-label="등원 확인 시각">
+            <button className={att?.slot === 'manual' ? 'active' : ''} disabled={attLoading} onClick={() => runAttendance(null)}>
+              지금
+            </button>
+            {PRESETS.map((preset) => (
+              <button
+                key={preset.slot}
+                className={att?.slot === preset.slot ? 'active' : ''}
+                disabled={attLoading}
+                onClick={() => runAttendance(preset)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          )}
+
+          {/* 등원 확인 화면 안에서는 이름 줄 없이 좌석만 (이름은 목록 보기에서) */}
+          {!embedded && (
+          <div className="missing-line">
+            {!att ? (
+              <span className="info-message subtle">{attLoading ? '확인 중…' : '등원 상태 없음'}</span>
+            ) : missing.length === 0 ? (
+              <span className="missing-none">{embedded ? '' : `${att.time} · `}모두 자리에 있어요</span>
+            ) : (
+              <>
+                <span className="missing-count">
+                  {embedded ? '' : `${att.time} · `}없음 {missing.length}
+                </span>
+                {/* 이름은 4명까지만. 더 많으면 목록 보기로 */}
+                {missing.slice(0, MISSING_CHIPS).map((r) => (
+                  <button key={r.user_id} className="missing-chip" onClick={() => flashSeat(r)}>
+                    {r.name} <b>{r.seat_no}번</b>
+                    {r.result === '외출' && <small>외출</small>}
+                  </button>
+                ))}
+                {missing.length > MISSING_CHIPS &&
+                  (onShowMissingList ? (
+                    <button className="missing-more" onClick={onShowMissingList}>
+                      +{missing.length - MISSING_CHIPS}명 목록으로
+                    </button>
+                  ) : (
+                    <span className="missing-more">+{missing.length - MISSING_CHIPS}명</span>
+                  ))}
+              </>
+            )}
+          </div>
+          )}
+          {attError && <p className="info-message error">등원 확인 실패: {attError}</p>}
+
           <SeatMap
             students={students}
             seatNoById={seatNoById}
-            managedIds={managedIds}
+            cacheDaily
+            fitAll={embedded}
+            pinned={pinnedSeats}
+            liveState={false}
+            hint=""
+            legend={
+              <div className="seatmap-legend">
+                <span>
+                  <i className="lg over" /> 없음
+                </span>
+                <span>
+                  <i className="lg in" /> 등원
+                </span>
+                <span>
+                  <i className="lg" /> 일정·예외
+                </span>
+                {onToggleCheck && (
+                  <span>
+                    <i className="lg checked" /> 체크
+                  </span>
+                )}
+              </div>
+            }
             selectedId={targetId}
             selectedSeatNo={emptySeat?.seatNo}
             onPick={(st, seat) => {
+              // 있어야 하는 학생 좌석은 누르면 체크(구글 시트의 체크박스처럼)
+              if (onToggleCheck && EXPECTED.includes(attById.get(st.id)?.result)) {
+                onToggleCheck(st.id);
+                setTargetId('');
+                setEmptySeat(null);
+                return;
+              }
               setTargetId(st.id);
               setPickedSeat(seat);
               setEmptySeat(null);
               setPickSearch('');
+              setMessage('');
             }}
             onPickEmpty={(seat) => {
               setEmptySeat(seat);
@@ -262,43 +501,99 @@ const StudentConduct = ({ students }) => {
               setTargetId('');
             }}
             seatClass={(st) => {
-              const p = summary.get(st.id)?.penalty || 0;
-              if (p >= CUTLINE) return 'over';
-              if (p >= CUTLINE / 2) return 'warn';
-              return '';
+              const row = attById.get(st.id);
+              const checked = checkedIds?.has(st.id) ? ' seat-checked' : '';
+              if (!row) return 'seat-other unknown';
+              if (MARKABLE.includes(row.result)) return `over att-missing${flashId === st.id ? ' att-flash' : ''}${checked}`;
+              if (row.result === '등원') return `in seat-in${checked}`;
+              return 'seat-away';
             }}
             renderBadge={(st) => {
-              const row = summary.get(st.id);
-              return row ? `${row.penalty}점` : '';
+              const row = attById.get(st.id);
+              let text = '';
+              if (row && lateDone.has(st.id) && EXPECTED.includes(row.result)) text = '지각 처리';
+              else if (row && row.result !== '등원') {
+                if (MARKABLE.includes(row.result)) text = row.result;
+                else text = row.busy_title || row.exception_reason || '일정';
+              }
+              const pen = dayPenalty.get(st.id);
+              if (!pen) return text;
+              return (
+                <>
+                  {text && <span>{text}</span>}
+                  <span className="seat-pen">벌점 +{pen}</span>
+                </>
+              );
             }}
           />
-          {targetId && summary.get(targetId) && (
-            <div className="seatmap-pick">
-              <div>
-                <strong>{nameById.get(targetId)}</strong> · 누적 {summary.get(targetId).penalty}점 · 이번 주{' '}
-                {summary.get(targetId).week}점 · 상점 {summary.get(targetId).merit}점
-                <span className="info-message subtle"> ({date}{note.trim() ? ` · ${note.trim()}` : ''})</span>
-              </div>
-              <div className="seatmap-pick-actions">
-                {PENALTIES.map((p) => (
-                  <button
-                    key={p.kind}
-                    className="info-btn danger-btn small"
-                    disabled={busy}
-                    onClick={() => addPenalty(p.kind)}
-                  >
-                    {p.kind} +{p.points}
-                  </button>
-                ))}
-                <button
-                  className="info-btn secondary small"
-                  onClick={() => {
-                    changeView('list');
-                    setDetailId(targetId);
-                  }}
-                >
-                  기록 보기
+
+          {onToggleCheck && checkedIds?.size > 0 && !targetId && (
+            <div className="late-bar">
+              <span>{checkedIds.size}명 체크</span>
+              <button className="info-btn secondary" onClick={onClearChecks}>
+                취소
+              </button>
+              {checkedIds.size === 1 && (
+                <button className="info-btn secondary" onClick={() => setTargetId([...checkedIds][0])}>
+                  다른 벌점
                 </button>
+              )}
+              <button className="info-btn danger-btn" onClick={onMarkLate}>
+                지각 +{PENALTY_POINTS['지각']}
+              </button>
+            </div>
+          )}
+
+          {targetId && summary.get(targetId) && (
+            <div className="seatmap-pick" role="dialog" aria-label={`${nameById.get(targetId)} 벌점`}>
+              <button className="pick-close" aria-label="닫기" onClick={() => setTargetId('')}>
+                ✕
+              </button>
+              <div>
+                <strong>{nameById.get(targetId)}</strong>
+                {isMissing(targetId) && <span className="pick-status att-missing">{attById.get(targetId).result}</span>}
+                <div className="info-message subtle">
+                  벌점 {summary.get(targetId).penalty} · 이번 주 {summary.get(targetId).week} · 상점{' '}
+                  {summary.get(targetId).merit}
+                  {date !== todayKst() ? ` · ${date}` : ''}
+                </div>
+              </div>
+              {toast}
+              <div className="pick-penalties">
+                {PENALTIES.map((p) => {
+                  const lateDoneHere = p.kind === '지각' && lateFromCheck(targetId) && lateDone.has(targetId);
+                  return (
+                    <button
+                      key={p.kind}
+                      className={`info-btn danger-btn pick-penalty${justKind === p.kind ? ' just' : ''}`}
+                      disabled={busy || lateDoneHere}
+                      title={lateDoneHere ? '이 교시에 이미 지각 처리됨' : `${p.kind} 벌점 ${p.points}점`}
+                      onClick={() => addPenalty(p.kind)}
+                    >
+                      {lateDoneHere ? (
+                        '지각 처리됨'
+                      ) : (
+                        <>
+                          {justKind === p.kind && '✓ '}
+                          {p.kind} <b>+{p.points}</b>
+                        </>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <input
+                className="pick-note"
+                placeholder="메모 (선택)"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+              <div className="seatmap-pick-actions">
+                {onOpenRecords && (
+                  <button className="info-btn secondary small" onClick={() => onOpenRecords(targetId)}>
+                    기록 보기
+                  </button>
+                )}
                 {managedIds?.has(targetId) ? (
                   <button
                     className="info-btn secondary small"
@@ -312,52 +607,44 @@ const StudentConduct = ({ students }) => {
                   </button>
                 ) : (
                   <button
-                    className="info-btn small"
+                    className="info-btn secondary small"
                     disabled={busy}
                     onClick={() => saveManaged(targetId, true, pickedSeat?.seatNo)}
                   >
                     관리형으로 지정{pickedSeat ? ` (${pickedSeat.seatNo}번)` : ''}
                   </button>
                 )}
-                <button className="link-btn" onClick={() => setTargetId('')}>
-                  선택 해제
-                </button>
               </div>
             </div>
           )}
           {emptySeat && !targetId && (
-            <div className="seatmap-pick">
-              <div>
-                <strong>{emptySeat.seatNo}번 빈 좌석</strong>
-                <span className="info-message subtle"> 학생을 골라 이 좌석에 관리형으로 앉힙니다.</span>
-              </div>
-              <div className="seatmap-pick-actions">
-                <select value={assignId} onChange={(e) => setAssignId(e.target.value)}>
-                  <option value="">학생 선택</option>
-                  {students
-                    .slice()
-                    .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
-                    .map((st) => (
-                      <option key={st.id} value={st.id}>
-                        {st.name}
-                        {seatNoById.get(st.id) ? ` (지금 ${seatNoById.get(st.id)}번)` : ''}
-                        {managedIds?.has(st.id) ? ' · 관리형' : ''}
-                      </option>
-                    ))}
-                </select>
-                <button
-                  className="info-btn small"
-                  disabled={busy || !assignId}
-                  onClick={async () => {
-                    if (await saveManaged(assignId, true, emptySeat.seatNo)) setEmptySeat(null);
-                  }}
-                >
-                  이 좌석에 관리형으로 배정
-                </button>
-                <button className="link-btn" onClick={() => setEmptySeat(null)}>
-                  닫기
-                </button>
-              </div>
+            <div className="seatmap-pick" role="dialog" aria-label={`${emptySeat.seatNo}번 빈 좌석`}>
+              <button className="pick-close" aria-label="닫기" onClick={() => setEmptySeat(null)}>
+                ✕
+              </button>
+              <strong>{emptySeat.seatNo}번 빈 좌석</strong>
+              <select className="pick-note" value={assignId} onChange={(e) => setAssignId(e.target.value)}>
+                <option value="">학생 선택</option>
+                {students
+                  .slice()
+                  .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+                  .map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.name}
+                      {seatNoById.get(st.id) ? ` (지금 ${seatNoById.get(st.id)}번)` : ''}
+                      {managedIds?.has(st.id) ? ' · 관리형' : ''}
+                    </option>
+                  ))}
+              </select>
+              <button
+                className="info-btn"
+                disabled={busy || !assignId}
+                onClick={async () => {
+                  if (await saveManaged(assignId, true, emptySeat.seatNo)) setEmptySeat(null);
+                }}
+              >
+                관리형으로 앉히기
+              </button>
             </div>
           )}
         </>

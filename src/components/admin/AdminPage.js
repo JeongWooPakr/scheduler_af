@@ -6,6 +6,9 @@ import AttendanceCheck from './AttendanceCheck';
 import StudentConduct from './StudentConduct';
 import './AdminPage.css';
 
+const ADMIN_VIEW_KEY = 'admin-view';
+const ADMIN_VIEWS = ['timetable', 'conduct', 'attendance', 'studentInfo'];
+
 const AdminPage = () => {
   const [students, setStudents] = useState([]);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -13,7 +16,25 @@ const AdminPage = () => {
   const [error, setError] = useState('');
   const [studentSearch, setStudentSearch] = useState('');
   // 현재 보고 있는 탭
-  const [activeView, setActiveView] = useState('timetable');
+  // 마지막에 보던 탭을 기억해서, 나갔다 들어와도 그 탭으로 열리게
+  const [activeView, setActiveViewState] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(ADMIN_VIEW_KEY);
+      return ADMIN_VIEWS.includes(saved) ? saved : 'timetable';
+    } catch (e) {
+      return 'timetable';
+    }
+  });
+  const setActiveView = (next) => {
+    setActiveViewState(next);
+    try {
+      window.localStorage.setItem(ADMIN_VIEW_KEY, next);
+    } catch (e) {
+      // 저장 못 해도 괜찮음
+    }
+  };
+  // 등원 확인의 좌석 보기에서 "기록 보기"를 누르면 상벌점 탭에서 그 학생 기록을 펼칩니다.
+  const [conductFocus, setConductFocus] = useState(null);
 
   useEffect(() => {
     const fetchStudents = async () => {
@@ -54,7 +75,10 @@ const AdminPage = () => {
             학생 시간표 조회
           </button>
           <button
-            onClick={() => setActiveView('conduct')}
+            onClick={() => {
+              setConductFocus(null);
+              setActiveView('conduct');
+            }}
             className={activeView === 'conduct' ? 'active' : ''}
           >
             상벌점
@@ -112,9 +136,15 @@ const AdminPage = () => {
         ) : activeView === 'studentInfo' ? (
           <StudentInfoManager students={students} />
         ) : activeView === 'attendance' ? (
-          <AttendanceCheck students={students} />
+          <AttendanceCheck
+            students={students}
+            onOpenRecords={(id) => {
+              setConductFocus(id);
+              setActiveView('conduct');
+            }}
+          />
         ) : (
-          <StudentConduct students={students} />
+          <StudentConduct key={`list-${conductFocus || ''}`} mode="list" students={students} focusId={conductFocus} />
         )}
       </main>
     </div>

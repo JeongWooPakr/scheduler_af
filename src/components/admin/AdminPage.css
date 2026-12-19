@@ -175,3 +175,40 @@
     overflow: visible;
   }
 }
+
+/* ---------- 관리자 화면 (2026-12): 흰 바탕, 옅은 색 ---------- */
+.admin-container {
+  background: #fff;
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+.student-sidebar {
+  border-right-color: #eef0f3;
+  background: #fff;
+}
+.view-switcher button {
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #8b95a1;
+  font-weight: 600;
+}
+.view-switcher button.active {
+  border: none;
+  background: #e8f3ff;
+  color: #3182f6;
+}
+
+@media (min-width: 769px) {
+  .view-switcher button {
+    font-size: 15px;
+  }
+}
+@media (max-width: 768px) {
+  .view-switcher button {
+    font-size: 15px;
+    padding: 0.45rem 0.8rem;
+  }
+}
+.view-switcher button {
+  font-weight: 500;
+}
