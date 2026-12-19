@@ -31,6 +31,7 @@ const StudentConduct = ({
   onToggleCheck,
   onClearChecks,
   onMarkLate,
+  onCancelLate,
 }) => {
   const [records, setRecords] = useState([]);
   const [managedIds, setManagedIds] = useState(null);
@@ -483,6 +484,11 @@ const StudentConduct = ({
             selectedSeatNo={emptySeat?.seatNo}
             onPick={(st, seat) => {
               // 있어야 하는 학생 좌석은 누르면 체크(구글 시트의 체크박스처럼)
+              // 이미 지각 처리된 좌석을 누르면 지각 취소
+              if (onCancelLate && lateDone.has(st.id) && EXPECTED.includes(attById.get(st.id)?.result)) {
+                onCancelLate(st.id);
+                return;
+              }
               if (onToggleCheck && EXPECTED.includes(attById.get(st.id)?.result)) {
                 onToggleCheck(st.id);
                 setTargetId('');

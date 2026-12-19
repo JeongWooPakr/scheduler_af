@@ -1604,3 +1604,13 @@ label.att-row {
   font-size: 12px;
   font-weight: 600;
 }
+.late-cancel {
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--c-sub);
+  font-size: 11px;
+  cursor: pointer;
+}

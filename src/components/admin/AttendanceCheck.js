@@ -210,6 +210,41 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
     );
   };
 
+  // 지각 취소: 그 학생의 오늘 이 교시 지각 기록을 지웁니다.
+  const cancelLate = async (id) => {
+    const period = periodOf(result?.slot, result?.time);
+    const date = result?.date || todayKst();
+    const name = (result?.rows || []).find((r) => r.user_id === id)?.name || '';
+    const label = PRESETS.find((p) => p.slot === period)?.time || PERIOD_LABEL[period];
+    // eslint-disable-next-line no-alert
+    if (!window.confirm(`${name} 학생의 ${label} 지각을 지우시겠습니까?`)) return;
+    const { data: found, error: findError } = await supabase
+      .from('student_points')
+      .select('id')
+      .eq('kind', '지각')
+      .eq('occurred_on', date)
+      .eq('check_slot', period)
+      .eq('user_id', id);
+    let error = findError;
+    for (const rec of found || []) {
+      if (error) break;
+      // eslint-disable-next-line no-await-in-loop
+      ({ error } = await supabase.from('student_points').delete().eq('id', rec.id));
+    }
+    if (error) {
+      setLateMessage(`지각 취소 실패: ${error.message}`);
+      return;
+    }
+    setLateDone((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    setLateVersion((v) => v + 1);
+    loadHistory();
+    setLateMessage(`${name} 학생의 ${label} 지각을 지웠습니다.`);
+  };
+
   const rows = result?.rows || [];
   const keyword = listSearch.trim().toLowerCase();
   const matchesSearch = (r) =>
@@ -304,6 +339,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
               onToggleCheck={toggleLate}
               onClearChecks={() => setLateIds(new Set())}
               onMarkLate={markLate}
+              onCancelLate={cancelLate}
             />
           )}
           {view === 'seats' && lateMessage && <p className="info-message">{lateMessage}</p>}
@@ -332,6 +368,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
               lateDone={lateDone}
               onToggleLate={toggleLate}
               onSetLateMany={setLateMany}
+              onCancelLate={cancelLate}
               showResult={selectedFilter.key === 'expected'}
             />
           ) : (
@@ -350,6 +387,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
                   lateDone={lateDone}
                   onToggleLate={toggleLate}
                   onSetLateMany={setLateMany}
+                  onCancelLate={cancelLate}
                 />
               );
             })
@@ -404,7 +442,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
 const SEAT_TONE = { 등원: 'att-in', 미등원: 'att-missing', 외출: 'att-out', 외부일정: 'att-away', 예외: 'att-away' };
 
 // 명단: 한 줄에 [지각 체크] [좌석] [이름 · 일정] [전화] — 좌석 번호와 이름이 붙어 한눈에 읽히게
-const AttendanceTable = ({ title, groupLabel = '', resetKey = '', tone, list, lateIds, lateDone, onToggleLate, onSetLateMany, showResult = false }) => {
+const AttendanceTable = ({ title, groupLabel = '', resetKey = '', tone, list, lateIds, lateDone, onToggleLate, onSetLateMany, onCancelLate, showResult = false }) => {
   const canMark = list.some((r) => MARKABLE.includes(r.result));
   const selectable = list.filter((r) => MARKABLE.includes(r.result) && !lateDone.has(r.user_id)).map((r) => r.user_id);
   const allChecked = selectable.length > 0 && selectable.every((id) => lateIds.has(id));
@@ -449,7 +487,14 @@ const AttendanceTable = ({ title, groupLabel = '', resetKey = '', tone, list, la
                     <span className="att-row-check">
                       {markable &&
                         (done ? (
-                          <span className="late-done">지각</span>
+                          <span className="late-done">
+                            지각
+                            {onCancelLate && (
+                              <button type="button" className="late-cancel" onClick={() => onCancelLate(r.user_id)}>
+                                취소
+                              </button>
+                            )}
+                          </span>
                         ) : (
                           <input
                             type="checkbox"

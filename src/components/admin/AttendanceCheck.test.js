@@ -124,12 +124,15 @@ test('오늘 등원 현황판(목록 보기): 지금 없는 학생 칩과 표가
 
 test('목록은 한 페이지 10명, 전체 선택은 모든 페이지 학생을 고른다', async () => {
   const base = global.__fake.check.rows.find((r) => r.result === '미등원');
-  global.__fake.check.rows = Array.from({ length: 23 }, (_, i) => ({
-    ...base,
-    user_id: `m${i}`,
-    name: `학생${String(i + 1).padStart(2, '0')}`,
-    seat_no: 100 + i,
-  }));
+  global.__fake.check = {
+    ...global.__fake.check,
+    rows: Array.from({ length: 23 }, (_, i) => ({
+      ...base,
+      user_id: `m${i}`,
+      name: `학생${String(i + 1).padStart(2, '0')}`,
+      seat_no: 100 + i,
+    })),
+  };
   render(<AttendanceCheck students={STUDENTS} />);
   await screen.findByText('오늘 등원 현황').catch(() => {});
   fireEvent.click(await screen.findByRole('tab', { name: '목록' }));
@@ -155,4 +158,35 @@ test('시각 버튼은 기록을 남기고(record), 교시별 확인 기록에 �
   expect(await screen.findByText('오늘 교시별 확인 기록')).toBeInTheDocument();
   const item = await screen.findByText(/대상 2명 · 미등원 1명 · 지각 처리 0명/);
   expect(item).toBeInTheDocument();
+});
+
+test('지각 지우기: 확인창 후 그 교시 지각 기록을 지운다 (목록·좌석 둘 다)', async () => {
+  const asked = [];
+  window.confirm = (text) => {
+    asked.push(text);
+    return true;
+  };
+  const d = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  render(<AttendanceCheck students={STUDENTS} />);
+  await waitFor(() => expect(screen.getByTitle(/^2번 /)).toBeInTheDocument());
+  fireEvent.click(screen.getByRole('button', { name: '저녁 후 19:10' }));
+  await waitFor(() => expect(screen.getByTitle(/^2번 /)).toBeInTheDocument());
+  global.__fake.tables.student_points.push({ id: 'late2', user_id: 'u2', kind: '지각', points: 1, occurred_on: d, check_slot: 'dinner' });
+  fireEvent.click(screen.getByRole('button', { name: '저녁 후 19:10' }));
+  await waitFor(() => expect(global.__fake.invokes.filter((a) => a === 'check')).toHaveLength(3));
+  await waitFor(() => expect(screen.getByTitle(/^2번 /).querySelector('.seat-strip')).toHaveTextContent('지각'));
+
+  // 좌석 보기: 지각 좌석을 누르면 지우기
+  fireEvent.click(screen.getByTitle(/^2번 /));
+  await waitFor(() => expect(global.__fake.deletes).toContainEqual({ table: 'student_points', id: 'late2' }));
+  expect(asked.pop()).toBe('이미등 학생의 19:10 지각을 지우시겠습니까?');
+  expect(await screen.findByText('이미등 학생의 19:10 지각을 지웠습니다.')).toBeInTheDocument();
+  expect(screen.getByTitle(/^2번 /).querySelector('.seat-strip')).toHaveTextContent('미등원');
+
+  // 목록 보기: 취소 버튼
+  global.__fake.tables.student_points.push({ id: 'late3', user_id: 'u2', kind: '지각', points: 1, occurred_on: d, check_slot: 'dinner' });
+  fireEvent.click(screen.getByRole('button', { name: '저녁 후 19:10' }));
+  fireEvent.click(await screen.findByRole('tab', { name: '목록' }));
+  fireEvent.click(await screen.findByRole('button', { name: '취소' }));
+  await waitFor(() => expect(global.__fake.deletes).toContainEqual({ table: 'student_points', id: 'late3' }));
 });
