@@ -46,9 +46,6 @@ const periodOf = (slot, time) => {
   return 'dinner';
 };
 
-// 지각 처리 대상: 미등원이면서 이 교시에 아직 지각 기록이 없는 학생
-const missingIds = (rows, done) => (rows || []).filter((r) => r.result === '미등원' && !done.has(r.user_id)).map((r) => r.user_id);
-
 const todayKst = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 // 등원 확인 화면: 한 번 확인한 결과를 "좌석"(배치도)과 "목록" 두 보기로 봅니다. 탭은 그대로, 보기만 바뀝니다.
@@ -129,9 +126,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
     setSelected(null);
     setLateIds(new Set());
     setLateMessage('');
-    const done = await loadLateDone(data.date || todayKst(), periodOf(data.slot, data.time));
-    // 09:10 · 13:40 · 19:10 확인이면 아직 지각 처리 안 된 미등원 학생을 미리 전부 체크해 둡니다.
-    if (preset) setLateIds(new Set(missingIds(data.rows, done)));
+    loadLateDone(data.date || todayKst(), periodOf(data.slot, data.time));
   };
 
   // 좌석 보기에서 지각을 주거나 되돌렸을 때
@@ -210,7 +205,6 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
   const expected = rows.filter((r) => r.result !== '외부일정' && r.result !== '예외');
   const present = expected.filter((r) => r.result === '등원');
   const selectedFilter = FILTERS.find((f) => f.key === selected);
-  const missingToMark = missingIds(rows, lateDone);
 
   // 오늘 기록: 확인 회차별 미등원 명단
   const historyByRun = history.reduce((acc, row) => {
@@ -280,19 +274,6 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
               );
             })}
           </div>
-          {missingToMark.length > 0 && (
-            <div className="late-pick-row">
-              <span>
-                미등원 {missingToMark.length}명 중 {missingToMark.filter((id) => lateIds.has(id)).length}명 선택
-              </span>
-              <button className="info-btn secondary" onClick={() => setLateMany(missingToMark, true)}>
-                미등원 전체 선택
-              </button>
-              <button className="info-btn secondary" onClick={() => setLateIds(new Set())}>
-                전체 해제
-              </button>
-            </div>
-          )}
           {view === 'seats' && (
             <StudentConduct
               mode="seats"
@@ -329,6 +310,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
 
           {selectedFilter ? (
             <AttendanceTable
+              groupLabel={selectedFilter.label}
               title={`${selectedFilter.label} (${rows.filter(selectedFilter.match).length})`}
               tone={selectedFilter.tone}
               list={rows.filter(selectedFilter.match).filter(matchesSearch)}
@@ -345,6 +327,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
               return (
                 <AttendanceTable
                   key={group.key}
+                  groupLabel={group.key}
                   title={`${group.title} (${list.length})`}
                   tone={group.tone}
                   list={list}
@@ -405,7 +388,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
 const SEAT_TONE = { 등원: 'att-in', 미등원: 'att-missing', 외출: 'att-out', 외부일정: 'att-away', 예외: 'att-away' };
 
 // 명단: 한 줄에 [지각 체크] [좌석] [이름 · 일정] [전화] — 좌석 번호와 이름이 붙어 한눈에 읽히게
-const AttendanceTable = ({ title, tone, list, lateIds, lateDone, onToggleLate, onSetLateMany, showResult = false }) => {
+const AttendanceTable = ({ title, groupLabel = '', tone, list, lateIds, lateDone, onToggleLate, onSetLateMany, showResult = false }) => {
   const canMark = list.some((r) => MARKABLE.includes(r.result));
   const selectable = list.filter((r) => MARKABLE.includes(r.result) && !lateDone.has(r.user_id)).map((r) => r.user_id);
   const allChecked = selectable.length > 0 && selectable.every((id) => lateIds.has(id));
@@ -415,17 +398,13 @@ const AttendanceTable = ({ title, tone, list, lateIds, lateDone, onToggleLate, o
       <div className="att-group-head">
         <h3>{title}</h3>
         {canMark && selectable.length > 0 && (
-          <label className="late-all">
-            <input
-              type="checkbox"
-              checked={allChecked}
-              ref={(el) => {
-                if (el) el.indeterminate = someChecked && !allChecked;
-              }}
-              onChange={() => onSetLateMany(selectable, !allChecked)}
-            />
-            전체
-          </label>
+          <button
+            type="button"
+            className={`info-btn secondary late-all-btn${someChecked ? ' on' : ''}`}
+            onClick={() => onSetLateMany(selectable, !allChecked)}
+          >
+            {allChecked ? `${groupLabel} 전체 해제` : `${groupLabel} 전체 선택`}
+          </button>
         )}
       </div>
       {list.length === 0 ? (

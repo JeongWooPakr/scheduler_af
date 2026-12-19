@@ -88,14 +88,18 @@ test('한 명만 체크하면 "다른 벌점"으로 시트를 열어 졸음 등�
   expect(within(screen.getByRole('dialog')).getByText(/^벌점 20\.5/)).toBeInTheDocument();
 });
 
-test('19:10 확인을 누르면 지각 처리 안 된 미등원 학생이 미리 체크되고, 전체 해제·전체 선택이 된다', async () => {
+test('목록 보기: 미등원·외출 묶음마다 전체 선택 버튼, 시각 버튼은 아무것도 미리 체크하지 않음', async () => {
   render(<AttendanceCheck students={STUDENTS} />);
   await waitFor(() => expect(screen.getByTitle(/^2번 /)).toBeInTheDocument());
   fireEvent.click(screen.getByRole('button', { name: '저녁 후 19:10' }));
-  expect(await screen.findByRole('button', { name: '선택한 1명 지각 처리 (+1)' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '전체 해제' }));
+  await waitFor(() => expect(screen.getByTitle(/^2번 /)).toBeInTheDocument());
   expect(screen.queryByRole('button', { name: /지각 처리 \(/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: '목록' }));
   fireEvent.click(screen.getByRole('button', { name: '미등원 전체 선택' }));
+  expect(screen.getByRole('button', { name: '선택한 1명 지각 처리 (+1)' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '외출 전체 선택' }));
+  expect(screen.getByRole('button', { name: '선택한 2명 지각 처리 (+1)' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '미등원 전체 해제' }));
   expect(screen.getByRole('button', { name: '선택한 1명 지각 처리 (+1)' })).toBeInTheDocument();
 });
 

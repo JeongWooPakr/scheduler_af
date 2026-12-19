@@ -1557,3 +1557,11 @@ label.att-row {
   color: #6b7280;
   font-weight: 600;
 }
+.late-all-btn {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.late-all-btn.on {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+}
