@@ -199,8 +199,16 @@
 }
 
 @media (min-width: 769px) {
+  /* 주간 시간표가 넓어도 사이드바가 눌려 줄어들지 않게, 탭 글자는 한 줄로 */
+  .student-sidebar {
+    flex-shrink: 0;
+  }
   .view-switcher button {
-    font-size: 15px;
+    padding: 0.5rem 0.25rem;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 @media (max-width: 768px) {

@@ -142,3 +142,17 @@ test('목록은 한 페이지 10명, 전체 선택은 모든 페이지 학생을
   expect(within(group).getByText('23명 선택됨')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '선택한 23명 지각 처리 (+1)' })).toBeInTheDocument();
 });
+
+test('시각 버튼은 기록을 남기고(record), 교시별 확인 기록에 마지막 확인만 보인다', async () => {
+  const d = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  global.__fake.tables.attendance_checks = [
+    { checked_at: '2026-12-19T00:10:00Z', check_date: d, check_time: '09:10', slot: 'morning', student_name: '가', seat_no: 1, result: '미등원' },
+    { checked_at: '2026-12-19T00:20:00Z', check_date: d, check_time: '09:10', slot: 'morning', student_name: '가', seat_no: 1, result: '등원' },
+    { checked_at: '2026-12-19T00:20:00Z', check_date: d, check_time: '09:10', slot: 'morning', student_name: '나', seat_no: 2, result: '미등원' },
+  ];
+  window.localStorage.setItem('attendance-view', 'list');
+  render(<AttendanceCheck students={STUDENTS} />);
+  expect(await screen.findByText('오늘 교시별 확인 기록')).toBeInTheDocument();
+  const item = await screen.findByText(/대상 2명 · 미등원 1명 · 지각 처리 0명/);
+  expect(item).toBeInTheDocument();
+});

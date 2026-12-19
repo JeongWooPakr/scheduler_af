@@ -14,7 +14,6 @@ const PRESETS = [
   { slot: 'dinner', label: '저녁 후 19:10', time: '19:10' },
 ];
 
-const SLOT_LABEL = { morning: '아침', lunch: '점심 후', dinner: '저녁 후', manual: '수동' };
 
 const GROUPS = [
   { key: '미등원', title: '미등원', tone: 'danger' },
@@ -73,6 +72,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [history, setHistory] = useState([]);
+  const [lateCounts, setLateCounts] = useState({}); // 교시별 지각 처리 수
   const [selected, setSelected] = useState(null);
   const [lateIds, setLateIds] = useState(new Set());
   const [lateMessage, setLateMessage] = useState('');
@@ -96,10 +96,18 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
   const loadHistory = useCallback(async () => {
     const { data } = await supabase
       .from('attendance_checks')
-      .select('check_time, slot, student_name, seat_no, result')
+      .select('checked_at, check_time, slot, student_name, seat_no, result')
       .eq('check_date', todayKst())
       .order('checked_at', { ascending: true });
+    const { data: lates } = await supabase
+      .from('student_points')
+      .select('check_slot')
+      .eq('kind', '지각')
+      .eq('occurred_on', todayKst());
     setHistory(data || []);
+    setLateCounts(
+      (lates || []).reduce((acc, r) => ({ ...acc, [r.check_slot]: (acc[r.check_slot] || 0) + 1 }), {})
+    );
   }, []);
 
   useEffect(() => {
@@ -116,7 +124,8 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
     setLoading(true);
     setError('');
     setActiveSlot(preset ? preset.slot : 'manual');
-    const body = preset ? { time: preset.time, slot: preset.slot } : { slot: 'manual' };
+    // 09:10 · 13:40 · 19:10 버튼은 확인 기록을 남깁니다 (같은 교시를 다시 누르면 마지막 확인만 보여 줌)
+    const body = preset ? { time: preset.time, slot: preset.slot, record: true } : { slot: 'manual' };
     const { data, error: invokeError } = await supabase.functions.invoke('attendance-check', { body });
     setLoading(false);
     if (invokeError || data?.error) {
@@ -124,6 +133,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
       return;
     }
     setResult(data);
+    if (preset) loadHistory();
     setSelected(null);
     setLateIds(new Set());
     setLateMessage('');
@@ -194,6 +204,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
     setLateIds(new Set());
     setLateDone((prev) => new Set([...prev, ...ids]));
     setLateVersion((v) => v + 1);
+    loadHistory();
     setLateMessage(
       `${toInsert.length}명 지각 처리했습니다.${already.size ? ` (${already.size}명은 이 교시에 이미 지각으로 기록돼 있어 건너뜀)` : ''}`
     );
@@ -207,14 +218,16 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
   const present = expected.filter((r) => r.result === '등원');
   const selectedFilter = FILTERS.find((f) => f.key === selected);
 
-  // 오늘 기록: 확인 회차별 미등원 명단
-  const historyByRun = history.reduce((acc, row) => {
-    const key = `${row.check_time} ${SLOT_LABEL[row.slot] || row.slot}`;
-    if (!acc[key]) acc[key] = { total: 0, missing: [] };
-    acc[key].total += 1;
-    if (row.result === '미등원') acc[key].missing.push(`${row.seat_no ?? '-'} ${row.student_name}`);
-    return acc;
-  }, {});
+  // 오늘 교시별 확인 기록: 교시마다 마지막으로 확인한 회차만
+  const lastRunAt = history.reduce((acc, row) => ({ ...acc, [row.slot]: row.checked_at }), {});
+  const historyByRun = history
+    .filter((row) => PERIOD_LABEL[row.slot] && row.checked_at === lastRunAt[row.slot])
+    .reduce((acc, row) => {
+      if (!acc[row.slot]) acc[row.slot] = { time: row.check_time, total: 0, missing: [] };
+      acc[row.slot].total += 1;
+      if (row.result === '미등원') acc[row.slot].missing.push(`${row.seat_no ?? '-'} ${row.student_name}`);
+      return acc;
+    }, {});
 
   return (
     <div className="info-page">
@@ -367,14 +380,15 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
 
       {view === 'list' && (
       <section className="att-history">
-        <h3>오늘 확인 기록</h3>
+        <h3>오늘 교시별 확인 기록</h3>
         {Object.keys(historyByRun).length === 0 ? (
-          <p className="info-message subtle">아직 기록 없음</p>
+          <p className="info-message subtle">아직 기록 없음 · 09:10 · 13:40 · 19:10 버튼을 누르면 남아요</p>
         ) : (
           <ul>
-            {Object.entries(historyByRun).map(([run, info]) => (
-              <li key={run}>
-                <strong>{run}</strong> · 대상 {info.total}명 · 미등원 {info.missing.length}명
+            {PRESETS.filter((p) => historyByRun[p.slot]).map((p) => [p.slot, historyByRun[p.slot]]).map(([slot, info]) => (
+              <li key={slot}>
+                <strong>{info.time}</strong> · 대상 {info.total}명 · 미등원 {info.missing.length}명 · 지각 처리{' '}
+                {lateCounts[slot] || 0}명
                 {info.missing.length > 0 && <div className="att-missing">{info.missing.join(', ')}</div>}
               </li>
             ))}
