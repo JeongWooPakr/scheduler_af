@@ -257,7 +257,6 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
           </button>
         ))}
       </div>
-      <p className="info-message subtle">의무 자습은 월~토 09:00~22:00이고, 0교시는 확인하지 않습니다.</p>
 
       {loading && <p className="info-message subtle">확인 중…</p>}
       {error && <p className="info-message error">확인 실패: {error}</p>}
@@ -382,7 +381,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
       <section className="att-history">
         <h3>오늘 교시별 확인 기록</h3>
         {Object.keys(historyByRun).length === 0 ? (
-          <p className="info-message subtle">아직 기록 없음 · 09:10 · 13:40 · 19:10 버튼을 누르면 남아요</p>
+          <p className="info-message subtle">아직 기록 없음</p>
         ) : (
           <ul>
             {PRESETS.filter((p) => historyByRun[p.slot]).map((p) => [p.slot, historyByRun[p.slot]]).map(([slot, info]) => (

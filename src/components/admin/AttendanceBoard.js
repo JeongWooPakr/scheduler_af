@@ -186,8 +186,6 @@ const AttendanceBoard = ({ lateVersion = 0 }) => {
           {loading ? '불러오는 중…' : '새로고침'}
         </button>
       </div>
-      <p className="info-message subtle">구글 시트에서 "등원"으로 보이는 학생 = 이 표의 "등원 대상"(외부 일정이 없는 시간)이에요.</p>
-      {!studying && board && <p className="info-message subtle">지금은 의무 자습 시간(월~토 09:00~22:00)이 아니라 빨간 표시는 하지 않아요.</p>}
       {error && <p className="info-message error">현황판을 불러오지 못했어요: {error}</p>}
 
       {board && (
