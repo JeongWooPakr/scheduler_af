@@ -509,19 +509,29 @@ const StudentConduct = ({
               return 'seat-away';
             }}
             renderBadge={(st) => {
+              // 구글 시트처럼 좌석 아래 한 칸: 있어야 하는 학생이면 등원/미등원/외출, 아니면 일정 이름
               const row = attById.get(st.id);
-              let text = '';
-              if (row && lateDone.has(st.id) && EXPECTED.includes(row.result)) text = '지각 처리';
-              else if (row && row.result !== '등원') {
-                if (MARKABLE.includes(row.result)) text = row.result;
-                else text = row.busy_title || row.exception_reason || '일정';
+              let strip = null;
+              if (row) {
+                let tone;
+                let text;
+                if (lateDone.has(st.id) && EXPECTED.includes(row.result)) [tone, text] = ['late', '지각'];
+                else if (row.result === '등원') [tone, text] = ['in', '등원'];
+                else if (row.result === '미등원') [tone, text] = ['miss', '미등원'];
+                else if (row.result === '외출') [tone, text] = ['out', '외출'];
+                else if (row.result === '좌석없음') [tone, text] = ['away', '좌석?'];
+                else [tone, text] = ['away', row.busy_title || row.exception_reason || '일정'];
+                strip = (
+                  <span className={`seat-strip strip-${tone}`} title={text}>
+                    {text}
+                  </span>
+                );
               }
               const pen = dayPenalty.get(st.id);
-              if (!pen) return text;
               return (
                 <>
-                  {text && <span>{text}</span>}
-                  <span className="seat-pen">벌점 +{pen}</span>
+                  {pen ? <span className="seat-pen">벌점 +{pen}</span> : null}
+                  {strip}
                 </>
               );
             }}

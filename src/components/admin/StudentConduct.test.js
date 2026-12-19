@@ -82,7 +82,7 @@ test('미등원 좌석을 누르면 벌점 시트가 올라오고, 지각은 교
     note: '저녁 후 19:10 등원 확인',
   });
   await waitFor(() => expect(within(sheet()).getByText('지각 처리됨')).toBeDisabled());
-  expect(seat(2)).toHaveTextContent('지각 처리');
+  expect(seat(2)).toHaveTextContent('지각');
 });
 
 test('시트 안에서 방금 준 벌점을 되돌릴 수 있다', async () => {

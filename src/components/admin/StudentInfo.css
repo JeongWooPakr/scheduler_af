@@ -1516,3 +1516,44 @@ label.att-row {
   color: var(--c-red);
   font-weight: 600;
 }
+
+/* 좌석 아래 한 칸 (구글 시트처럼 등원/미등원/일정) */
+.seatmap-seat:has(.seat-strip) {
+  padding-bottom: 16px;
+}
+.seatmap-seat .seat-strip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 0 0 5px 5px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat-strip.strip-in {
+  background: var(--c-green);
+  color: #fff;
+}
+.seat-strip.strip-miss {
+  background: var(--c-red);
+  color: #fff;
+}
+.seat-strip.strip-late {
+  background: #7a1d1d;
+  color: #fff;
+}
+.seat-strip.strip-out {
+  background: var(--c-amber);
+  color: #fff;
+}
+.seat-strip.strip-away {
+  background: #e9ecef;
+  color: #6b7280;
+  font-weight: 600;
+}

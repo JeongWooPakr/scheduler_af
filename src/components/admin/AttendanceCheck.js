@@ -234,8 +234,6 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
           </button>
         </div>
       </div>
-      <AttendanceBoard lateVersion={lateVersion} />
-
       <div className="seg seg-time" role="group" aria-label="확인 시각">
         <button className={activeSlot === 'manual' ? 'active' : ''} onClick={() => runCheck(null)} disabled={loading}>
           지금
@@ -317,6 +315,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
           {view === 'seats' && lateMessage && <p className="info-message">{lateMessage}</p>}
           {view !== 'seats' && (
           <>
+          <AttendanceBoard lateVersion={lateVersion} />
           <input
             type="search"
             className="student-search-input info-search"

@@ -69,7 +69,7 @@ test('시트처럼: 있어야 하는 학생 좌석을 누르면 체크되고, �
   fireEvent.click(screen.getByRole('button', { name: '선택한 2명 지각 처리 (+1)' }));
   await waitFor(() => expect(global.__fake.inserts).toHaveLength(2));
   expect(global.__fake.inserts.map((i) => i.row.check_slot)).toEqual(['dinner', 'dinner']);
-  await waitFor(() => expect(screen.getByTitle(/^1번 /)).toHaveTextContent('지각 처리'));
+  await waitFor(() => expect(screen.getByTitle(/^1번 /)).toHaveTextContent('지각'));
   expect(screen.queryByText(/명 체크$/)).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('tab', { name: '목록' }));
@@ -99,8 +99,20 @@ test('19:10 확인을 누르면 지각 처리 안 된 미등원 학생이 미리
   expect(screen.getByRole('button', { name: '선택한 1명 지각 처리 (+1)' })).toBeInTheDocument();
 });
 
-test('오늘 등원 현황판: 지금 없는 학생 칩과 표가 보인다', async () => {
+test('좌석 보기: 좌석 아래 한 칸에 등원·미등원·일정이 시트처럼 뜬다', async () => {
   render(<AttendanceCheck students={STUDENTS} />);
+  await waitFor(() => expect(screen.getByTitle(/^2번 /)).toBeInTheDocument());
+  expect(screen.getByTitle(/^1번 /).querySelector('.seat-strip')).toHaveTextContent('등원');
+  expect(screen.getByTitle(/^2번 /).querySelector('.seat-strip')).toHaveClass('strip-miss');
+  expect(screen.getByTitle(/^3번 /).querySelector('.seat-strip')).toHaveClass('strip-away');
+  // 현황판은 목록 보기에만
+  expect(screen.queryByText('오늘 등원 현황')).not.toBeInTheDocument();
+});
+
+test('오늘 등원 현황판(목록 보기): 지금 없는 학생 칩과 표가 보인다', async () => {
+  render(<AttendanceCheck students={STUDENTS} />);
+  await waitFor(() => expect(screen.getByTitle(/^2번 /)).toBeInTheDocument());
+  fireEvent.click(screen.getByRole('tab', { name: '목록' }));
   expect(await screen.findByText('오늘 등원 현황')).toBeInTheDocument();
   await waitFor(() => expect(document.querySelector('.att-board-table')).toBeInTheDocument());
   expect(screen.getByRole('button', { name: /^지금 와야 하는데 없음/ })).toBeInTheDocument();

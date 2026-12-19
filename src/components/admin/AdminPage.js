@@ -7,7 +7,7 @@ import StudentConduct from './StudentConduct';
 import './AdminPage.css';
 
 const ADMIN_VIEW_KEY = 'admin-view';
-const ADMIN_VIEWS = ['timetable', 'conduct', 'attendance', 'studentInfo'];
+const ADMIN_VIEWS = ['attendance', 'timetable', 'conduct', 'studentInfo'];
 
 const AdminPage = () => {
   const [students, setStudents] = useState([]);
@@ -16,19 +16,19 @@ const AdminPage = () => {
   const [error, setError] = useState('');
   const [studentSearch, setStudentSearch] = useState('');
   // 현재 보고 있는 탭
-  // 마지막에 보던 탭을 기억해서, 나갔다 들어와도 그 탭으로 열리게
+  // 처음 열면 등원 확인 탭. 같은 창에서 새로고침하면 보던 탭을 그대로 (sessionStorage)
   const [activeView, setActiveViewState] = useState(() => {
     try {
-      const saved = window.localStorage.getItem(ADMIN_VIEW_KEY);
-      return ADMIN_VIEWS.includes(saved) ? saved : 'timetable';
+      const saved = window.sessionStorage.getItem(ADMIN_VIEW_KEY);
+      return ADMIN_VIEWS.includes(saved) ? saved : 'attendance';
     } catch (e) {
-      return 'timetable';
+      return 'attendance';
     }
   });
   const setActiveView = (next) => {
     setActiveViewState(next);
     try {
-      window.localStorage.setItem(ADMIN_VIEW_KEY, next);
+      window.sessionStorage.setItem(ADMIN_VIEW_KEY, next);
     } catch (e) {
       // 저장 못 해도 괜찮음
     }
@@ -69,6 +69,12 @@ const AdminPage = () => {
         {/* [추가] 뷰 전환 탭 */}
         <div className="view-switcher">
           <button
+            onClick={() => setActiveView('attendance')}
+            className={activeView === 'attendance' ? 'active' : ''}
+          >
+            등원 확인
+          </button>
+          <button
             onClick={() => setActiveView('timetable')}
             className={activeView === 'timetable' ? 'active' : ''}
           >
@@ -82,12 +88,6 @@ const AdminPage = () => {
             className={activeView === 'conduct' ? 'active' : ''}
           >
             상벌점
-          </button>
-          <button
-            onClick={() => setActiveView('attendance')}
-            className={activeView === 'attendance' ? 'active' : ''}
-          >
-            등원 확인
           </button>
           <button
             onClick={() => setActiveView('studentInfo')}
