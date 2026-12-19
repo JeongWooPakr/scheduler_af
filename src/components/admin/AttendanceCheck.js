@@ -3,6 +3,7 @@ import { supabase } from '../../supabaseClient';
 import { PENALTY_POINTS } from './conductRules';
 import StudentConduct from './StudentConduct';
 import AttendanceBoard from './AttendanceBoard';
+import Pager, { usePaged } from './Pager';
 import './StudentInfo.css';
 
 // 확인 시각 (교시 시작 + 10분 여유)
@@ -311,6 +312,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
           {selectedFilter ? (
             <AttendanceTable
               groupLabel={selectedFilter.label}
+              resetKey={`${selected}|${keyword}`}
               title={`${selectedFilter.label} (${rows.filter(selectedFilter.match).length})`}
               tone={selectedFilter.tone}
               list={rows.filter(selectedFilter.match).filter(matchesSearch)}
@@ -328,6 +330,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
                 <AttendanceTable
                   key={group.key}
                   groupLabel={group.key}
+                  resetKey={keyword}
                   title={`${group.title} (${list.length})`}
                   tone={group.tone}
                   list={list}
@@ -388,11 +391,14 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
 const SEAT_TONE = { 등원: 'att-in', 미등원: 'att-missing', 외출: 'att-out', 외부일정: 'att-away', 예외: 'att-away' };
 
 // 명단: 한 줄에 [지각 체크] [좌석] [이름 · 일정] [전화] — 좌석 번호와 이름이 붙어 한눈에 읽히게
-const AttendanceTable = ({ title, groupLabel = '', tone, list, lateIds, lateDone, onToggleLate, onSetLateMany, showResult = false }) => {
+const AttendanceTable = ({ title, groupLabel = '', resetKey = '', tone, list, lateIds, lateDone, onToggleLate, onSetLateMany, showResult = false }) => {
   const canMark = list.some((r) => MARKABLE.includes(r.result));
   const selectable = list.filter((r) => MARKABLE.includes(r.result) && !lateDone.has(r.user_id)).map((r) => r.user_id);
   const allChecked = selectable.length > 0 && selectable.every((id) => lateIds.has(id));
   const someChecked = selectable.some((id) => lateIds.has(id));
+  const checkedCount = selectable.filter((id) => lateIds.has(id)).length;
+  // 한 페이지 10명. 전체 선택은 페이지와 상관없이 묶음 전원
+  const paged = usePaged(list, resetKey);
   return (
     <section className={`att-group ${tone}`}>
       <div className="att-group-head">
@@ -406,12 +412,13 @@ const AttendanceTable = ({ title, groupLabel = '', tone, list, lateIds, lateDone
             {allChecked ? `${groupLabel} 전체 해제` : `${groupLabel} 전체 선택`}
           </button>
         )}
+        {checkedCount > 0 && <span className="late-count">{checkedCount}명 선택됨</span>}
       </div>
       {list.length === 0 ? (
         <p className="info-message subtle">없음</p>
       ) : (
         <ul className={`att-list ${canMark ? 'markable' : ''}`}>
-          {list.map((r) => {
+          {paged.items.map((r) => {
             const markable = MARKABLE.includes(r.result);
             const done = markable && lateDone.has(r.user_id);
             const sub = [
@@ -455,6 +462,7 @@ const AttendanceTable = ({ title, groupLabel = '', tone, list, lateIds, lateDone
           })}
         </ul>
       )}
+      <Pager {...paged} />
     </section>
   );
 };

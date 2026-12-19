@@ -121,3 +121,24 @@ test('오늘 등원 현황판(목록 보기): 지금 없는 학생 칩과 표가
   await waitFor(() => expect(document.querySelector('.att-board-table')).toBeInTheDocument());
   expect(screen.getByRole('button', { name: /^지금 와야 하는데 없음/ })).toBeInTheDocument();
 });
+
+test('목록은 한 페이지 10명, 전체 선택은 모든 페이지 학생을 고른다', async () => {
+  const base = global.__fake.check.rows.find((r) => r.result === '미등원');
+  global.__fake.check.rows = Array.from({ length: 23 }, (_, i) => ({
+    ...base,
+    user_id: `m${i}`,
+    name: `학생${String(i + 1).padStart(2, '0')}`,
+    seat_no: 100 + i,
+  }));
+  render(<AttendanceCheck students={STUDENTS} />);
+  await screen.findByText('오늘 등원 현황').catch(() => {});
+  fireEvent.click(await screen.findByRole('tab', { name: '목록' }));
+  const group = (await screen.findByText(/^미등원 \(23\)/)).closest('section');
+  expect(within(group).getAllByRole('listitem')).toHaveLength(10);
+  expect(within(group).getByText('1~10 / 총 23명')).toBeInTheDocument();
+  fireEvent.click(within(group).getByRole('button', { name: '3' }));
+  expect(within(group).getAllByRole('listitem')).toHaveLength(3);
+  fireEvent.click(within(group).getByRole('button', { name: '미등원 전체 선택' }));
+  expect(within(group).getByText('23명 선택됨')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '선택한 23명 지각 처리 (+1)' })).toBeInTheDocument();
+});

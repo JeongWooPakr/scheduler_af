@@ -1565,3 +1565,42 @@ label.att-row {
   background: var(--c-red-soft);
   color: var(--c-red);
 }
+
+/* 페이지 나누기 (목록 10명씩) */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.pager button {
+  min-width: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--c-body);
+  cursor: pointer;
+}
+.pager button.on {
+  border-color: var(--c-text);
+  background: var(--c-text);
+  color: #fff;
+  font-weight: 700;
+}
+.pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pager-range {
+  margin-left: 6px;
+  color: var(--c-sub);
+  font-size: 12px;
+}
+.late-count {
+  color: var(--c-red);
+  font-size: 12px;
+  font-weight: 600;
+}

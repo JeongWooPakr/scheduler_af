@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../supabaseClient';
+import Pager, { usePaged } from './Pager';
 
 // 오늘 등원 현황판: 관리형 학생 전원을 한 표로, 09:10 · 13:40 · 19:10 · 지금 상태를 한눈에 봅니다.
 // 구글 시트에서 "등원"으로 보이던 학생 = 이 표의 "등원 대상".
@@ -172,6 +173,7 @@ const AttendanceBoard = ({ lateVersion = 0 }) => {
     .filter(active.match)
     .filter((r) => !keyword || (r.name || '').toLowerCase().includes(keyword) || String(r.seat_no ?? '').includes(keyword))
     .sort((a, b) => Number(isMissing(b)) - Number(isMissing(a)) || (a.seat_no ?? 999) - (b.seat_no ?? 999));
+  const paged = usePaged(list, `${activeKey}|${keyword}`);
 
   return (
     <section className="att-board">
@@ -225,7 +227,7 @@ const AttendanceBoard = ({ lateVersion = 0 }) => {
                 </tr>
               </thead>
               <tbody>
-                {list.map((r) => {
+                {paged.items.map((r) => {
                   const lateSet = late.get(r.user_id);
                   const nowCell = r.slots?.now || { result: r.result, busy_title: r.busy_title, exception_reason: r.exception_reason };
                   const [tone, label] = BADGE[nowCell.result] || ['b-away', nowCell.busy_title || nowCell.exception_reason || nowCell.result];
@@ -256,6 +258,7 @@ const AttendanceBoard = ({ lateVersion = 0 }) => {
             </table>
             {list.length === 0 && <p className="info-message subtle">{activeKey === 'missing' ? '지금 없는 학생이 없어요.' : '해당 학생 없음'}</p>}
           </div>
+          <Pager {...paged} />
         </>
       )}
     </section>
