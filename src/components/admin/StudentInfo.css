@@ -557,15 +557,28 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  padding: 2px 2px 2px 6px;
   border: 1px solid #c7ced6;
-  border-left-width: 5px;
   border-radius: 6px;
   background: #fff;
   font: inherit;
   cursor: pointer;
   line-height: 1.15;
   overflow: hidden;
+}
+/* 왼쪽 막대: 둥근 모서리 좌석 칸 안쪽에 5px를 배정해서 그립니다 (칸 밖으로 안 나가고 모서리를 따라 잘림).
+   색은 --seat-bar 로 바꿉니다. */
+.seatmap-seat {
+  --seat-bar: #c7ced6;
+}
+.seatmap-seat::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  background: var(--seat-bar);
 }
 .seatmap-seat .seat-no {
   position: absolute;
@@ -585,6 +598,7 @@
 }
 .seatmap-seat.empty,
 .seatmap-seat.unknown {
+  --seat-bar: #e1e4e8;
   background: #f4f5f7;
   border-color: #e1e4e8;
   cursor: default;
@@ -609,10 +623,10 @@
   color: #2f6fde;
 }
 .seatmap-seat.in {
-  border-left-color: #2f9e44;
+  --seat-bar: #2f9e44;
 }
 .seatmap-seat.out {
-  border-left-color: #f08c00;
+  --seat-bar: #f08c00;
 }
 .seatmap-seat.warn {
   background: #fff4e0;
@@ -1344,21 +1358,21 @@ label.att-row {
   background: #d1d6db;
 }
 .seat-board .seatmap-seat {
+  --seat-bar: #e5e8eb;
   border-color: #e5e8eb;
   background: #fff;
 }
 .seat-board .seatmap-seat.empty,
 .seat-board .seatmap-seat.unknown {
+  --seat-bar: #eef0f3;
   border-color: #eef0f3;
   background: #fff;
   color: #b0b8c1;
 }
 .seat-board .seatmap-seat.over {
+  --seat-bar: #ffc9ce;
   border-color: #ffc9ce;
   background: var(--c-red-soft);
-}
-.seat-board .seatmap-seat.in {
-  border-left-color: #2f9e44;
 }
 .seat-board .seatmap-refresh .info-btn {
   margin-left: 6px;
@@ -1371,6 +1385,7 @@ label.att-row {
 }
 /* 체크한 좌석 (안 온 학생) */
 .seat-board .seatmap-seat.seat-checked {
+  --seat-bar: transparent;
   border: 2px solid var(--c-text);
   background: #fff;
 }
@@ -1390,10 +1405,10 @@ label.att-row {
 }
 /* 왼쪽 띠 = Awesome Manager 실제 좌석 상태. 일정·체크·빨간 칸이어도 그대로 보이게 마지막에 둡니다 */
 .seat-board .seatmap-seat.in {
-  border-left: 5px solid #2f9e44;
+  --seat-bar: #2f9e44;
 }
 .seat-board .seatmap-seat.out {
-  border-left: 5px solid #f08c00;
+  --seat-bar: #f08c00;
 }
 .seatmap-legend .lg.checked {
   border: 2px solid var(--c-text);
@@ -1525,28 +1540,21 @@ label.att-row {
 }
 
 /* 좌석 아래 한 칸 (구글 시트처럼 등원/미등원/일정) */
-/* 아래 칸 색이 좌석 아래를 끝까지 채우게: 왼쪽 막대에 딱 붙이고(둥근 모서리 없음),
-   오른쪽·아래 테두리 1px까지 덮습니다. 왼쪽 막대 모양은 그대로. */
 .seatmap-seat:has(.seat-strip) {
   padding-bottom: 16px;
-  overflow: visible;
 }
-.seatmap-seat:has(.seat-strip) .seat-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+/* 아래 칸: 둥근 모서리 좌석 칸 안, 왼쪽 막대 바로 옆부터 오른쪽 끝까지.
+   좌석 칸이 overflow: hidden 이라 오른쪽 아래는 칸의 둥근 모서리를 따라 잘립니다. */
 .seatmap-seat .seat-strip {
   position: absolute;
-  right: -1px;
-  bottom: -1px;
-  left: 0;
-  height: 17px;
+  right: 0;
+  bottom: 0;
+  left: 5px;
+  height: 16px;
   overflow: hidden;
-  border-radius: 0 0 6px 0;
   font-size: 11px;
   font-weight: 700;
-  line-height: 17px;
+  line-height: 16px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
