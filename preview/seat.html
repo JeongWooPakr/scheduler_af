@@ -1,0 +1,1674 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>좌석 칸 미리보기</title><meta name="claude:search" content="독서실 좌석표의 좌석 칸 디자인 미리보기 페이지입니다. 둥근 모서리 칸 안에 왼쪽 상태 막대와 아래 등원 칸이 들어간 모습을 실제 크기와 확대로 보여 줍니다.">
+<style>.info-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.info-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.info-toolbar h2 {
+  margin: 0 0.75rem 0 0;
+  font-size: 1.1rem;
+}
+
+.info-search {
+  width: 240px;
+  margin-bottom: 0;
+}
+
+.info-check {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.info-btn {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #007bff;
+  border-radius: 6px;
+  background: #007bff;
+  color: #fff;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.info-btn.secondary {
+  background: #fff;
+  color: #007bff;
+}
+
+.info-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.info-message {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #333;
+}
+
+.info-message.subtle {
+  color: #757575;
+}
+
+.info-message.error {
+  color: #c62828;
+}
+
+.info-table-wrap {
+  overflow-x: auto;
+}
+
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.info-table th,
+.info-table td {
+  border-bottom: 1px solid #e0e0e0;
+  padding: 0.35rem 0.4rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.info-table th {
+  background: #f5f6f8;
+  font-weight: 600;
+}
+
+.info-table td.center {
+  text-align: center;
+}
+
+.info-table td.name {
+  font-weight: 600;
+}
+
+.info-table tr.dirty td {
+  background: #fff8e1;
+}
+
+.info-table input,
+.info-table select {
+  width: 110px;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid #d4d8dd;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  box-sizing: border-box;
+}
+
+.info-table input[type='checkbox'] {
+  width: auto;
+}
+
+.info-table input.narrow {
+  width: 60px;
+}
+
+.info-table input.wide {
+  width: 220px;
+}
+
+.att-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.att-summary .ok {
+  color: #2e7d32;
+}
+
+.att-summary .danger {
+  color: #c62828;
+}
+
+.att-group h3,
+.att-history h3 {
+  margin: 0.5rem 0;
+  font-size: 0.95rem;
+}
+
+.att-group.danger h3 {
+  color: #c62828;
+}
+
+.att-group.warn h3 {
+  color: #ef6c00;
+}
+
+.att-group.muted h3 {
+  color: #757575;
+}
+
+.att-history ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}
+
+.att-history li {
+  margin-bottom: 0.4rem;
+}
+
+.att-missing {
+  color: #c62828;
+  margin-top: 0.15rem;
+}
+
+.info-table td.notion-text {
+  white-space: pre-line;
+  min-width: 220px;
+  max-width: 360px;
+  vertical-align: top;
+}
+
+.info-table td.notion-text summary {
+  cursor: pointer;
+}
+
+.info-table td.muted {
+  color: #9e9e9e;
+}
+
+.info-btn.small {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.78rem;
+}
+
+.info-table tr.preview-row td {
+  background: #f8fafc;
+  white-space: normal;
+}
+
+.parent-preview {
+  width: 100% !important;
+  max-width: 520px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 0.5rem;
+  border: 1px solid #d4d8dd;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.att-chip {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid #cfd6de;
+  border-radius: 999px;
+  background: #fff;
+  color: #333;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.att-chip.ok {
+  color: #2e7d32;
+}
+
+.att-chip.danger {
+  color: #c62828;
+}
+
+.att-chip.warn {
+  color: #ef6c00;
+}
+
+.att-chip.muted {
+  color: #616161;
+}
+
+.att-chip.active {
+  border-color: #007bff;
+  background: #e8f1ff;
+}
+
+.info-btn.danger-btn {
+  border-color: #c62828;
+  background: #fff;
+  color: #c62828;
+}
+
+.info-btn.danger-btn:hover:not(:disabled) {
+  background: #c62828;
+  color: #fff;
+}
+
+.late-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: #fff3f3;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.conduct-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+
+.conduct-entry select,
+.conduct-entry input {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #d4d8dd;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.conduct-note {
+  width: 180px;
+}
+
+.info-table tr.over-cutline td {
+  background: #ffebee;
+  color: #b71c1c;
+  font-weight: 600;
+}
+
+.conduct-history {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}
+
+.conduct-history li {
+  margin-bottom: 0.25rem;
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  color: #c62828;
+  font-size: 0.8rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.late-done {
+  font-size: 0.75rem;
+  color: #c62828;
+  font-weight: 600;
+}
+
+.conduct-pick-search {
+  width: 140px;
+}
+
+.name-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: #1a4fa0;
+  cursor: pointer;
+}
+
+/* ---------- 휴대폰 ---------- */
+@media (max-width: 768px) {
+  .info-toolbar h2 {
+    width: 100%;
+    margin: 0;
+  }
+
+  .info-search,
+  .conduct-pick-search,
+  .conduct-note {
+    width: 100% !important;
+  }
+
+  .info-toolbar input[type='search'],
+  .conduct-entry input,
+  .conduct-entry select {
+    font-size: 16px; /* iOS 자동 확대 방지 */
+  }
+
+  .conduct-entry select,
+  .conduct-entry input[type='date'] {
+    flex: 1 1 45%;
+  }
+
+  .conduct-entry .info-btn {
+    flex: 1 1 30%;
+    padding: 0.6rem 0.4rem;
+    font-size: 0.9rem;
+  }
+
+  .info-toolbar .info-btn {
+    flex: 1 1 auto;
+    padding: 0.55rem 0.6rem;
+  }
+
+  .att-summary {
+    gap: 0.4rem;
+  }
+
+  .att-summary > span {
+    width: 100%;
+  }
+
+  .late-bar {
+    flex-wrap: wrap;
+  }
+
+  .info-table {
+    font-size: 0.85rem;
+  }
+
+  .info-table th,
+  .info-table td {
+    padding: 0.45rem 0.4rem;
+  }
+
+  .info-table-wrap,
+  .att-group {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+.late-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.exception-box {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+}
+
+.exception-toggle {
+  border: none;
+  background: none;
+  padding: 0.2rem 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.exception-box .conduct-entry {
+  margin-top: 0.5rem;
+}
+
+.exception-ai {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+  margin-top: 0.5rem;
+}
+
+.exception-ai textarea {
+  flex: 1;
+  min-height: 60px;
+  padding: 0.5rem;
+  border: 1px solid #d4d8dd;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.exception-drafts {
+  margin-top: 0.5rem;
+  overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+  .exception-ai {
+    flex-direction: column;
+  }
+
+  .exception-ai textarea {
+    font-size: 16px;
+  }
+}
+
+/* 예외 확인 대기함 (아이폰 단축어로 들어온 문자) */
+.inbox-badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: #e8590c;
+  color: #fff;
+  font-size: 12px;
+}
+.exception-inbox ul {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.exception-inbox li {
+  border: 1px solid #e3e3e3;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  background: #fffaf3;
+}
+.exception-inbox li.active {
+  border-color: #e8590c;
+}
+.inbox-meta {
+  font-size: 12px;
+  color: #777;
+}
+.inbox-body {
+  white-space: pre-wrap;
+  margin: 4px 0 6px;
+}
+.inbox-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* 상벌점 좌석 배치도 */
+.view-switch {
+  display: inline-flex;
+  border: 1px solid #d4d8dd;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.view-switch button {
+  border: 0;
+  background: #fff;
+  padding: 6px 14px;
+  cursor: pointer;
+  font: inherit;
+}
+.view-switch button.active {
+  background: #2f6fde;
+  color: #fff;
+}
+.seatmap-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.seatmap-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+.seatmap-sizer {
+  position: relative;
+}
+.seatmap-canvas {
+  overflow: hidden;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.seatmap-room {
+  position: absolute;
+  background: #f1f4f8;
+  border-radius: 4px;
+}
+.seatmap-wall {
+  position: absolute;
+  background: #9aa3ad;
+}
+.seatmap-etc {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eceff3;
+  color: #8a939c;
+  font-size: 14px;
+  border-radius: 4px;
+}
+.seatmap-seat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 2px 2px 6px;
+  border: 1px solid #c7ced6;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+  line-height: 1.15;
+  overflow: hidden;
+}
+/* 왼쪽 막대: 둥근 모서리 좌석 칸 안쪽에 5px를 배정해서 그립니다 (칸 밖으로 안 나가고 모서리를 따라 잘림).
+   색은 --seat-bar 로 바꿉니다. */
+.seatmap-seat {
+  --seat-bar: #c7ced6;
+}
+.seatmap-seat::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  background: var(--seat-bar);
+}
+.seatmap-seat .seat-no {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 10px;
+  color: #8a939c;
+}
+.seatmap-seat .seat-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.seatmap-seat .seat-badge {
+  font-size: 12px;
+  color: #555;
+}
+.seatmap-seat.empty,
+.seatmap-seat.unknown {
+  --seat-bar: #e1e4e8;
+  background: #f4f5f7;
+  border-color: #e1e4e8;
+  cursor: default;
+  color: #a0a7ae;
+}
+.seatmap-seat.pickable {
+  cursor: pointer;
+}
+.seatmap-seat.pickable:hover {
+  border-color: #2f6fde;
+  color: #2f6fde;
+}
+.seatmap-seat.managed {
+  border-color: #2f6fde;
+}
+.seatmap-seat .seat-managed {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #2f6fde;
+}
+.seatmap-seat.in {
+  --seat-bar: #2f9e44;
+}
+.seatmap-seat.out {
+  --seat-bar: #f08c00;
+}
+.seatmap-seat.warn {
+  background: #fff4e0;
+}
+.seatmap-seat.over {
+  background: #ffe3e3;
+}
+.seatmap-seat.over .seat-badge {
+  color: #c92a2a;
+  font-weight: 700;
+}
+.seatmap-seat.selected {
+  outline: 3px solid #2f6fde;
+  outline-offset: 1px;
+  z-index: 1;
+}
+.seatmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 6px 0 10px;
+  font-size: 12px;
+  color: #666;
+}
+.seatmap-legend .lg {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -2px;
+  border: 1px solid #c7ced6;
+}
+.seatmap-legend .lg.in {
+  background: #2f9e44;
+}
+.seatmap-legend .lg.out {
+  background: #f08c00;
+}
+.seatmap-legend .lg.managed {
+  background: #fff;
+  border: 2px solid #2f6fde;
+}
+.seatmap-legend .lg.warn {
+  background: #fff4e0;
+}
+.seatmap-legend .lg.over {
+  background: #ffe3e3;
+}
+.seatmap-pick {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid #2f6fde;
+  border-radius: 8px;
+  background: #f3f7ff;
+}
+.seatmap-pick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+/* =====================================================================
+   관리자 화면 (2026-12): 흰 바탕, 옅은 색, 작은 글자. 좌석 배치도 모양은 위 원래 스타일 그대로.
+   색은 아래 변수만 바꾸면 됩니다.
+   ===================================================================== */
+:root {
+  --c-text: #191f28;
+  --c-body: #333d4b;
+  --c-sub: #8b95a1;
+  --c-line: #eef0f3;
+  --c-fill: #f4f5f7;
+  --c-blue: #3182f6;
+  --c-blue-soft: #e8f3ff;
+  --c-red: #f04452;
+  --c-red-soft: #fff0f1;
+  --c-amber: #e08a00;
+  --c-green: #12a150;
+}
+
+.info-page {
+  gap: 10px;
+  max-width: 880px;
+  color: var(--c-body);
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.page-head h2 {
+  margin: 0;
+  color: var(--c-text);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.att-meta {
+  margin: 0;
+  color: var(--c-sub);
+  font-size: 12px;
+}
+
+.info-btn {
+  padding: 0.45rem 0.8rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--c-blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.info-btn.secondary,
+.info-btn.danger-btn {
+  border: none;
+  background: var(--c-fill);
+  color: var(--c-body);
+}
+.info-btn.danger-btn:hover:not(:disabled) {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+}
+.info-btn.small {
+  padding: 0.3rem 0.6rem;
+  font-size: 12px;
+}
+.link-btn {
+  color: var(--c-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+.info-message.subtle {
+  color: var(--c-sub);
+}
+.info-message.error {
+  color: var(--c-red);
+}
+.info-message.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--c-blue-soft);
+  color: var(--c-body);
+  font-size: 13px;
+}
+
+/* 칩: 보기 전환·시각·숫자 */
+.seg,
+.chip-row {
+  display: flex;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.seg::-webkit-scrollbar,
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+.seg button,
+.att-chip,
+.att-chip.ok,
+.att-chip.danger,
+.att-chip.warn,
+.att-chip.muted {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-fill);
+  box-shadow: none;
+  color: var(--c-sub);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.seg button.active,
+.att-chip.active {
+  background: var(--c-blue-soft);
+  color: var(--c-blue);
+}
+.seg-view {
+  padding: 2px;
+  gap: 0;
+  border-radius: 8px;
+  background: var(--c-fill);
+}
+.seg-view button {
+  padding: 3px 12px;
+  border-radius: 6px;
+  background: transparent;
+}
+.seg-view button.active {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  color: var(--c-text);
+}
+.att-chip b {
+  margin-left: 2px;
+  color: var(--c-body);
+}
+.att-chip.ok b {
+  color: var(--c-green);
+}
+.att-chip.danger b {
+  color: var(--c-red);
+}
+.att-chip.warn b {
+  color: var(--c-amber);
+}
+.att-chip.active b {
+  color: var(--c-blue);
+}
+.student-search-input.info-search {
+  width: 100%;
+  max-width: 280px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* 명단 */
+.att-group {
+  border-top: 1px solid var(--c-line);
+}
+.att-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 2px;
+}
+.att-group h3,
+.att-group-head h3,
+.att-history h3 {
+  margin: 0;
+  color: var(--c-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.att-group.danger h3 {
+  color: var(--c-red);
+}
+.att-group.warn h3 {
+  color: var(--c-amber);
+}
+.att-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.att-list li + li {
+  border-top: 1px solid var(--c-line);
+}
+.att-list li.picked {
+  background: var(--c-blue-soft);
+}
+.att-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 0;
+}
+label.att-row {
+  cursor: pointer;
+}
+.att-row-check {
+  display: flex;
+  justify-content: center;
+  width: 18px;
+}
+.att-row-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--c-blue);
+}
+.att-row-seat {
+  min-width: 26px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.att-row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.att-row-name {
+  color: var(--c-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.att-row-sub {
+  overflow: hidden;
+  color: var(--c-sub);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.att-row-call {
+  display: flex;
+  gap: 4px;
+}
+.att-row-call a {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--c-fill);
+  color: var(--c-body);
+  font-size: 12px;
+  text-decoration: none;
+}
+.late-done {
+  color: var(--c-red);
+  font-size: 11px;
+  font-weight: 600;
+}
+.late-all {
+  color: var(--c-sub);
+  font-size: 12px;
+}
+.late-bar {
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+}
+.late-bar > span {
+  flex: 1;
+}
+.late-bar .info-btn.danger-btn {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+}
+.att-history,
+.exception-box {
+  padding: 10px 0 0;
+  border: none;
+  border-top: 1px solid var(--c-line);
+  border-radius: 0;
+  background: none;
+}
+.exception-toggle {
+  font-size: 13px;
+}
+
+/* 없는 학생 줄 */
+.missing-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.missing-count {
+  color: var(--c-red);
+  font-size: 13px;
+  font-weight: 700;
+}
+.missing-none {
+  color: var(--c-green);
+  font-size: 13px;
+  font-weight: 600;
+}
+.missing-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-red-soft);
+  color: var(--c-body);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.missing-chip b {
+  color: var(--c-red);
+}
+.missing-chip small {
+  color: var(--c-sub);
+  font-size: 11px;
+}
+
+/* 좌석 깜빡임 (위치 알려 줄 때) */
+.seatmap-seat.att-flash {
+  z-index: 2;
+  animation: seat-flash 0.6s ease-in-out 4;
+}
+@keyframes seat-flash {
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 6px rgba(240, 68, 82, 0.25);
+  }
+}
+
+/* 좌석을 누르면 아래에 붙는 시트 */
+.seatmap-pick {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+}
+.seatmap-pick strong {
+  color: var(--c-text);
+  font-size: 15px;
+}
+.pick-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font-size: 12px;
+  cursor: pointer;
+}
+.pick-status {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font-size: 11px;
+  font-weight: 600;
+}
+.pick-status.att-missing {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+}
+.pick-penalties {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.seatmap-pick .pick-penalty {
+  min-width: 0;
+  padding: 8px 4px;
+  border: none;
+  border-radius: 8px;
+  background: var(--c-fill);
+  color: var(--c-body);
+  font-size: 13px;
+}
+.seatmap-pick .pick-penalty b {
+  color: var(--c-red);
+}
+.pick-note {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .info-page {
+    font-size: 15px;
+  }
+  .att-row {
+    min-height: 48px;
+  }
+  .att-row-name {
+    font-size: 15px;
+  }
+  .student-search-input.info-search {
+    max-width: none;
+    font-size: 16px;
+  }
+  .pick-penalties {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .seatmap-pick .pick-penalty {
+    padding: 11px 4px;
+    font-size: 14px;
+  }
+  .pick-note {
+    font-size: 16px;
+  }
+}
+
+/* ---------- 크기: 컴퓨터는 적당히, 휴대폰은 토스 앱처럼 ---------- */
+@media (min-width: 769px) {
+  .info-page {
+    max-width: 760px;
+    font-size: 15px;
+  }
+  .page-head h2 {
+    font-size: 22px;
+  }
+  .att-meta {
+    font-size: 13px;
+  }
+  .seg button,
+  .att-chip,
+  .att-chip.ok,
+  .att-chip.danger,
+  .att-chip.warn,
+  .att-chip.muted,
+  .missing-chip,
+  .missing-count {
+    font-size: 14px;
+  }
+  .seg button,
+  .att-chip {
+    padding: 5px 12px;
+  }
+  .att-group h3,
+  .att-group-head h3,
+  .att-history h3 {
+    font-size: 16px;
+  }
+  .att-row {
+    min-height: 48px;
+  }
+  .att-row-name {
+    font-size: 15px;
+  }
+  .att-row-seat,
+  .att-row-call a {
+    font-size: 13px;
+  }
+  .info-btn {
+    font-size: 14px;
+  }
+  .student-search-input.info-search {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+}
+@media (max-width: 768px) {
+  .page-head h2 {
+    font-size: 22px;
+  }
+  .att-meta {
+    font-size: 13px;
+  }
+  .seg button,
+  .att-chip,
+  .att-chip.ok,
+  .att-chip.danger,
+  .att-chip.warn,
+  .att-chip.muted,
+  .missing-chip,
+  .missing-count {
+    font-size: 14px;
+  }
+  .seg button,
+  .att-chip {
+    padding: 6px 12px;
+  }
+  .att-group h3,
+  .att-group-head h3,
+  .att-history h3 {
+    font-size: 17px;
+  }
+  .att-row {
+    min-height: 56px;
+  }
+  .att-row-name {
+    font-size: 16px;
+  }
+  .att-row-sub,
+  .att-row-seat,
+  .att-row-call a {
+    font-size: 13px;
+  }
+  .att-row-call a {
+    padding: 5px 10px;
+  }
+}
+
+/* ---------- 글자 굵기: 얇게 (제목 600, 나머지 400~500) ---------- */
+.info-page,
+.info-page button,
+.info-page input {
+  font-weight: 400;
+}
+.page-head h2,
+.att-group h3,
+.att-group-head h3,
+.att-history h3,
+.seatmap-pick strong {
+  font-weight: 600;
+}
+.seg button,
+.att-chip,
+.att-chip b,
+.missing-chip,
+.missing-chip b,
+.missing-count,
+.missing-none,
+.att-row-name,
+.att-row-seat,
+.info-btn,
+.pick-status,
+.late-done,
+.seatmap-pick .pick-penalty,
+.seatmap-seat .seat-name {
+  font-weight: 500;
+}
+
+/* ---------- 좌석 보기 간격·피드백 ---------- */
+.seat-board {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.seat-board .info-message.toast {
+  margin: 0;
+}
+.missing-more {
+  padding: 3px 9px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.seatmap-seat .seat-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.seatmap-seat .seat-pen {
+  margin-top: 1px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--c-blue);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+}
+.seatmap-pick .pick-penalty.just {
+  background: var(--c-blue-soft);
+  color: var(--c-blue);
+}
+.seatmap-pick .pick-penalty.just b {
+  color: var(--c-blue);
+}
+
+/* 등원 확인 안의 좌석 보기: 도구 줄은 배치도 아래 작게 */
+.seat-board .seatmap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'map map'
+    'legend tools';
+  align-items: center;
+  row-gap: 6px;
+}
+.seat-board .seatmap-scroll {
+  grid-area: map;
+}
+.seat-board .seatmap-legend {
+  grid-area: legend;
+  margin: 0;
+}
+.seat-board .seatmap-tools {
+  grid-area: tools;
+  margin: 0;
+}
+.seat-board .seatmap-refresh {
+  gap: 6px;
+  font-size: 12px;
+}
+.seat-board .seatmap-refresh .info-message {
+  font-size: 12px;
+}
+.seat-board .seatmap-refresh .info-btn {
+  padding: 0;
+  background: none;
+  color: var(--c-blue);
+  font-size: 12px;
+}
+
+/* 좌석 보기 바탕은 흰색, 선만 */
+.seat-board .seatmap-scroll {
+  border: none;
+  background: #fff;
+}
+.seat-board .seatmap-room,
+.seat-board .seatmap-etc {
+  background: transparent;
+}
+.seat-board .seatmap-wall {
+  background: #d1d6db;
+}
+.seat-board .seatmap-seat {
+  --seat-bar: #e5e8eb;
+  border-color: #e5e8eb;
+  background: #fff;
+}
+.seat-board .seatmap-seat.empty,
+.seat-board .seatmap-seat.unknown {
+  --seat-bar: #eef0f3;
+  border-color: #eef0f3;
+  background: #fff;
+  color: #b0b8c1;
+}
+.seat-board .seatmap-seat.over {
+  --seat-bar: #ffc9ce;
+  border-color: #ffc9ce;
+  background: var(--c-red-soft);
+}
+.seat-board .seatmap-refresh .info-btn {
+  margin-left: 6px;
+}
+
+/* 시트처럼: 지금 있어야 하는 학생만 이름, 나머지는 번호만 */
+.seat-board .seatmap-seat.seat-other .seat-name,
+.seat-board .seatmap-seat.unknown .seat-name {
+  display: none;
+}
+/* 체크한 좌석 (안 온 학생) */
+.seat-board .seatmap-seat.seat-checked {
+  --seat-bar: transparent;
+  border: 2px solid var(--c-text);
+  background: #fff;
+}
+.seat-board .seatmap-seat.seat-checked::after {
+  content: '✓';
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--c-text);
+  color: #fff;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+/* 왼쪽 띠 = Awesome Manager 실제 좌석 상태. 일정·체크·빨간 칸이어도 그대로 보이게 마지막에 둡니다 */
+.seat-board .seatmap-seat.in {
+  --seat-bar: #2f9e44;
+}
+.seat-board .seatmap-seat.out {
+  --seat-bar: #f08c00;
+}
+.seatmap-legend .lg.checked {
+  border: 2px solid var(--c-text);
+  background: #fff;
+}
+.seat-board .late-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 오늘 등원 현황판 */
+.att-board {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--c-line);
+}
+.att-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.att-board-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.att-board-meta {
+  flex: 1;
+  color: var(--c-sub);
+  font-size: 12px;
+}
+.att-board-scroll {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+}
+.att-board-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.att-board-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 6px;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.att-board-table td {
+  padding: 3px 6px;
+  border-top: 1px solid var(--c-line);
+  white-space: nowrap;
+}
+.att-board-table .c-seat {
+  width: 40px;
+  color: var(--c-sub);
+  font-variant-numeric: tabular-nums;
+}
+.att-board-table .c-name {
+  font-weight: 600;
+}
+.att-board-table tr.row-missing td {
+  background: #fff5f5;
+}
+.b {
+  display: inline-block;
+  max-width: 110px;
+  margin-right: 3px;
+  padding: 1px 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.b-in {
+  background: #e7f6ec;
+  color: var(--c-green);
+}
+.b-miss {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+  font-weight: 600;
+}
+.b-out {
+  background: #fff4e0;
+  color: var(--c-amber);
+}
+.b-away {
+  background: var(--c-fill);
+  color: var(--c-sub);
+}
+.b-soon {
+  background: var(--c-blue-soft);
+  color: var(--c-blue);
+  opacity: 0.75;
+}
+.b-faint,
+.b-muted {
+  color: var(--c-sub);
+  opacity: 0.7;
+}
+.b-late {
+  border: 1px solid var(--c-red);
+  color: var(--c-red);
+  font-weight: 600;
+}
+.late-pick-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.late-pick-row > span {
+  flex: 1;
+  color: var(--c-red);
+  font-weight: 600;
+}
+
+/* 좌석 아래 한 칸 (구글 시트처럼 등원/미등원/일정) */
+.seatmap-seat:has(.seat-strip) {
+  padding-bottom: 16px;
+}
+/* 아래 칸: 둥근 모서리 좌석 칸 안, 왼쪽 막대 바로 옆부터 오른쪽 끝까지.
+   좌석 칸이 overflow: hidden 이라 오른쪽 아래는 칸의 둥근 모서리를 따라 잘립니다. */
+.seatmap-seat .seat-strip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 5px;
+  height: 16px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat-strip.strip-in {
+  background: var(--c-green);
+  color: #fff;
+}
+.seat-strip.strip-miss {
+  background: var(--c-red);
+  color: #fff;
+}
+.seat-strip.strip-late {
+  background: #7a1d1d;
+  color: #fff;
+}
+.seat-strip.strip-out {
+  background: var(--c-amber);
+  color: #fff;
+}
+.seat-strip.strip-away {
+  background: #e9ecef;
+  color: #6b7280;
+  font-weight: 600;
+}
+.late-all-btn {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.late-all-btn.on {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+}
+
+/* 페이지 나누기 (목록 10명씩) */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.pager button {
+  min-width: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--c-body);
+  cursor: pointer;
+}
+.pager button.on {
+  border-color: var(--c-text);
+  background: var(--c-text);
+  color: #fff;
+  font-weight: 700;
+}
+.pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pager-range {
+  margin-left: 6px;
+  color: var(--c-sub);
+  font-size: 12px;
+}
+.late-count {
+  color: var(--c-red);
+  font-size: 12px;
+  font-weight: 600;
+}
+.late-cancel {
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--c-sub);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* 지각 + 취소 버튼을 한 줄로 */
+.att-row-check {
+  flex-shrink: 0;
+  width: auto;
+  min-width: 18px;
+}
+.late-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.late-cancel {
+  margin-left: 0;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;margin:24px;color:#191f28}
+h1{font-size:18px} p{color:#6b7684;font-size:14px}
+.demo{position:relative;height:60px;width:588px}
+.big{transform:scale(2.5);transform-origin:0 0;height:150px}
+</style></head><body>
+<h1>좌석 칸 미리보기 (아직 사이트에 안 올림)</h1>
+<p>둥근 네모가 좌석 칸 전체 크기이고, 왼쪽 막대 5px와 아래 칸은 모두 그 안에 들어가요. 실제 좌석표와 같은 CSS 파일을 그대로 씁니다.</p>
+<h2 style="font-size:15px">실제 크기</h2>
+<div class="seat-board"><div class="demo"><button type="button" class="seatmap-seat seat-in in" style="left:0px;top:0;width:74px;height:56px"><span class="seat-no">25</span><span class="seat-name">김지후</span><span class="seat-badge"><span class="seat-strip strip-in" title="등원">등원</span></span></button><button type="button" class="seatmap-seat seat-away in" style="left:84px;top:0;width:74px;height:56px"><span class="seat-no">15</span><span class="seat-name">이학준</span><span class="seat-badge"><span class="seat-strip strip-away" title="수학학원">수학학원</span></span></button><button type="button" class="seatmap-seat over att-missing" style="left:168px;top:0;width:74px;height:56px"><span class="seat-no">31</span><span class="seat-name">박민서</span><span class="seat-badge"><span class="seat-strip strip-miss" title="미등원">미등원</span></span></button><button type="button" class="seatmap-seat over att-missing out" style="left:252px;top:0;width:74px;height:56px"><span class="seat-no">47</span><span class="seat-name">최서연</span><span class="seat-badge"><span class="seat-strip strip-out" title="외출">외출</span></span></button><button type="button" class="seatmap-seat seat-in seat-checked in" style="left:336px;top:0;width:74px;height:56px"><span class="seat-no">12</span><span class="seat-name">정하늘</span><span class="seat-badge"><span class="seat-strip strip-in" title="등원">등원</span></span></button><button type="button" class="seatmap-seat seat-other unknown" style="left:420px;top:0;width:74px;height:56px"><span class="seat-no">8</span><span class="seat-name"></span><span class="seat-badge"></span></button><button type="button" class="seatmap-seat empty" style="left:504px;top:0;width:74px;height:56px"><span class="seat-no">9</span><span class="seat-name"></span><span class="seat-badge"></span></button></div></div>
+<h2 style="font-size:15px">2.5배 확대</h2>
+<div class="seat-board"><div class="demo big"><button type="button" class="seatmap-seat seat-in in" style="left:0px;top:0;width:74px;height:56px"><span class="seat-no">25</span><span class="seat-name">김지후</span><span class="seat-badge"><span class="seat-strip strip-in" title="등원">등원</span></span></button><button type="button" class="seatmap-seat seat-away in" style="left:84px;top:0;width:74px;height:56px"><span class="seat-no">15</span><span class="seat-name">이학준</span><span class="seat-badge"><span class="seat-strip strip-away" title="수학학원">수학학원</span></span></button><button type="button" class="seatmap-seat over att-missing" style="left:168px;top:0;width:74px;height:56px"><span class="seat-no">31</span><span class="seat-name">박민서</span><span class="seat-badge"><span class="seat-strip strip-miss" title="미등원">미등원</span></span></button><button type="button" class="seatmap-seat over att-missing out" style="left:252px;top:0;width:74px;height:56px"><span class="seat-no">47</span><span class="seat-name">최서연</span><span class="seat-badge"><span class="seat-strip strip-out" title="외출">외출</span></span></button><button type="button" class="seatmap-seat seat-in seat-checked in" style="left:336px;top:0;width:74px;height:56px"><span class="seat-no">12</span><span class="seat-name">정하늘</span><span class="seat-badge"><span class="seat-strip strip-in" title="등원">등원</span></span></button><button type="button" class="seatmap-seat seat-other unknown" style="left:420px;top:0;width:74px;height:56px"><span class="seat-no">8</span><span class="seat-name"></span><span class="seat-badge"></span></button><button type="button" class="seatmap-seat empty" style="left:504px;top:0;width:74px;height:56px"><span class="seat-no">9</span><span class="seat-name"></span><span class="seat-badge"></span></button></div></div>
+<p style="margin-top:40px">왼쪽부터: 입실·등원 / 입실인데 학원 일정 / 미등원 / 외출 / 체크한 좌석 / 관리형 아님 / 빈 좌석</p>
+</body></html>
