@@ -149,3 +149,26 @@ test('저장본의 좌석 이름이 낡아도 오늘 확인한 좌석 번호에 
   expect(seat(6)).toHaveTextContent('이미등');
   expect(seat(2)).not.toHaveClass('att-missing');
 });
+
+test('왼쪽 띠는 AF 실제 좌석 상태: 학원 일정이 있어도 입실이면 초록, 아래 칸에는 일정 이름', async () => {
+  // 박학원: 시간표에는 학원(외부일정)인데 AF에서는 입실
+  global.__fake.check = {
+    ...CHECK,
+    rows: CHECK.rows.map((r) => {
+      if (r.user_id === 'u1') return { ...r, af_state: '입실' };
+      if (r.user_id === 'u3') return { ...r, af_state: '입실' };
+      if (r.user_id === 'u4') return { ...r, af_state: '외출' };
+      if (r.user_id === 'u2') return { ...r, af_state: '퇴실' };
+      return r;
+    }),
+  };
+  await openSeats();
+  await waitFor(() => expect(seat(5)).toHaveClass('in')); // 관리형 아님, AF 입실
+  expect(seat(3)).toHaveClass('in');
+  expect(seat(3)).toHaveClass('seat-away');
+  expect(seat(3).querySelector('.seat-strip')).toHaveTextContent('수학학원');
+  expect(seat(1)).toHaveClass('in');
+  expect(seat(4)).toHaveClass('out');
+  expect(seat(2)).not.toHaveClass('in');
+  expect(seat(2)).not.toHaveClass('out');
+});

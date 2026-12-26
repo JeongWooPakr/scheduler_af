@@ -38,6 +38,8 @@ const writeCachedLayout = (data) => {
 //   hint       : 도면 위 안내 문구 (없으면 상벌점용 기본 문구)
 //   legend     : 범례 노드 (없으면 상벌점용 기본 범례)
 //   liveState  : false면 AF 실시간 입실/외출 왼쪽 띠를 그리지 않음 (기본 true)
+//   liveStates : Map(좌석 번호 → AF 좌석 상태 '입실'/'외출'/...). 있으면 왼쪽 띠를 배치도 대신 이 값으로 그림
+//                (배치도는 하루 한 번 캐시라 상태가 지난 것일 수 있어서, 지금 받은 AF 상태를 따로 넘김)
 //   cacheDaily : true면 배치도를 하루 한 번만 AF에서 받고, 그날은 저장해 둔 것을 씀 (새로고침 버튼은 강제로 받음)
 //   pinned     : Map(학생 id → 좌석 번호). 이 학생들은 이름 매칭보다 먼저 그 좌석에 앉힘
 //                (오늘 등원 확인에서 찾은 좌석. 캐시된 배치도의 이름이 하루 지난 것이어도 위치가 틀리지 않게)
@@ -55,6 +57,7 @@ const SeatMap = ({
   hint,
   legend,
   liveState = true,
+  liveStates,
   cacheDaily = false,
   pinned,
   fitAll = false, // true면 도면 전체가 화면 폭에 들어오게 더 작게 줄임 (한 눈에 보기)
@@ -257,8 +260,10 @@ const SeatMap = ({
                 if (managed) cls.push('managed');
                 if (student.id === selectedId) cls.push('selected');
               }
-              if (liveState && seat.state === '입실') cls.push('in');
-              else if (liveState && seat.state === '외출') cls.push('out');
+              // 왼쪽 띠 = Awesome Manager 실제 좌석 상태 (입실 초록, 외출 주황)
+              const live = liveStates ? liveStates.get(seat.seatNo) : liveState ? seat.state : '';
+              if (live === '입실') cls.push('in');
+              else if (live === '외출') cls.push('out');
               return (
                 <button
                   key={`${seat.room}|${seat.seatNo}`}

@@ -57,7 +57,7 @@ export const STUDENTS = [
 export const freshState = () => ({
   layout: LAYOUT,
   check: CHECK,
-  invokes: [], // 'layout' | 'check'
+  invokes: [], // 'layout' | 'check' | 'seats'
   inserts: [], // { table, row }
   deletes: [], // { table, id }
   tables: {
@@ -155,6 +155,9 @@ export const mockModule = {
             rows: c.rows.map((r) => ({ ...r, slots: { morning: pick(r), lunch: pick(r), dinner: pick(r), now: pick(r) } })),
           };
           return Promise.resolve({ data: board, error: null });
+        }
+        if (action === 'seats') {
+          return Promise.resolve({ data: { seats: (global.__fake.liveSeats || global.__fake.layout.seats).filter((s) => s.name) }, error: null });
         }
         return Promise.resolve({ data: action === 'layout' ? global.__fake.layout : global.__fake.check, error: null });
       },

@@ -1388,6 +1388,13 @@ label.att-row {
   line-height: 16px;
   text-align: center;
 }
+/* 왼쪽 띠 = Awesome Manager 실제 좌석 상태. 일정·체크·빨간 칸이어도 그대로 보이게 마지막에 둡니다 */
+.seat-board .seatmap-seat.in {
+  border-left: 5px solid #2f9e44;
+}
+.seat-board .seatmap-seat.out {
+  border-left: 5px solid #f08c00;
+}
 .seatmap-legend .lg.checked {
   border: 2px solid var(--c-text);
   background: #fff;

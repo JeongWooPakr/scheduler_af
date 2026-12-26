@@ -140,6 +140,26 @@ const StudentConduct = ({
       ),
     [att]
   );
+  // 왼쪽 띠용 AF 실제 좌석 상태 (관리형이 아닌 학생 좌석까지). 등원 확인을 할 때마다 같이 받습니다.
+  const [afSeats, setAfSeats] = useState(null);
+  useEffect(() => {
+    if (view !== 'map' || !att) return undefined;
+    let alive = true;
+    supabase.functions.invoke('attendance-check', { body: { action: 'seats' } }).then(({ data, error }) => {
+      if (alive && !error && !data?.error && Array.isArray(data?.seats)) setAfSeats(data.seats);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [view, att]);
+  const liveStates = useMemo(() => {
+    const map = new Map((afSeats || []).map((s) => [Number(s.seatNo), s.state || '']));
+    // 관리형 학생은 등원 확인 결과와 같은 순간의 AF 상태를 씀
+    (att?.rows || []).forEach((r) => {
+      if (r.seat_no && r.result !== '좌석없음') map.set(Number(r.seat_no), r.af_state || '');
+    });
+    return map;
+  }, [afSeats, att]);
   const attPeriod = att ? periodOf(att.slot, att.time) : null;
   // 지금 있어야 하는데 없는 학생 (좌석이 있는 미등원·외출)
   const missing = useMemo(
@@ -460,7 +480,7 @@ const StudentConduct = ({
             cacheDaily
             fitAll={embedded}
             pinned={pinnedSeats}
-            liveState={false}
+            liveStates={liveStates}
             hint=""
             legend={
               <div className="seatmap-legend">
@@ -468,7 +488,10 @@ const StudentConduct = ({
                   <i className="lg over" /> 없음
                 </span>
                 <span>
-                  <i className="lg in" /> 등원
+                  <i className="lg in" /> 입실
+                </span>
+                <span>
+                  <i className="lg out" /> 외출
                 </span>
                 <span>
                   <i className="lg" /> 일정·예외
@@ -511,7 +534,7 @@ const StudentConduct = ({
               const checked = checkedIds?.has(st.id) ? ' seat-checked' : '';
               if (!row) return 'seat-other unknown';
               if (MARKABLE.includes(row.result)) return `over att-missing${flashId === st.id ? ' att-flash' : ''}${checked}`;
-              if (row.result === '등원') return `in seat-in${checked}`;
+              if (row.result === '등원') return `seat-in${checked}`;
               return 'seat-away';
             }}
             renderBadge={(st) => {
