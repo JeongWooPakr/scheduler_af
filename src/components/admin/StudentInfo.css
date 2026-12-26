@@ -557,7 +557,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2px 2px 2px 6px;
+  padding: 2px 2px 2px 10px;
   border: 1px solid #c7ced6;
   border-radius: 6px;
   background: #fff;
@@ -583,7 +583,7 @@
 .seatmap-seat .seat-no {
   position: absolute;
   top: 2px;
-  left: 4px;
+  left: 9px;
   font-size: 10px;
   color: #8a939c;
 }
