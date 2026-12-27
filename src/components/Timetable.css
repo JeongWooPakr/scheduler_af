@@ -237,6 +237,12 @@
 .class-block:focus-visible { outline: 2px solid var(--tt-blue); outline-offset: 1px; }
 .class-block strong { font-weight: 700; line-height: 1.2; }
 /* 일정 이름은 단어 중간에서 끊지 않고, 단어 사이에서만 줄바꿈 */
+.timetable td:first-child,
+.timetable td.period-time {
+  /* 왼쪽 교시, 오른쪽 시간은 칸 높이의 가운데에 */
+  vertical-align: middle;
+}
+
 .class-block, .class-block strong { word-break: keep-all; overflow-wrap: normal; }
 .class-block .block-time { font-size: 0.72rem; color: #374151; }
 .class-block.is-short { padding: 1px 4px; justify-content: center; }

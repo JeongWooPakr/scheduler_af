@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { IS_DEMO } from '../demoMode';
@@ -62,6 +62,33 @@ const Layout = ({ user, isAdmin }) => {
   const adminView = onAdmin ? resolveAdminView(location.search) : null;
   const tabClass = (active) => (active ? 'glass-tab active' : 'glass-tab');
 
+  // iOS처럼 아래로 스크롤하면 탭바를 작게 줄이고, 위로 올리거나 맨 위면 다시 펼칩니다.
+  // (줄어든 모양은 휴대폰 폭에서만 CSS로 보여 줍니다)
+  const [shrunk, setShrunk] = useState(false);
+  useEffect(() => {
+    setShrunk(false);
+  }, [location.pathname, location.search]);
+  useEffect(() => {
+    let lastTarget = null;
+    let lastY = 0;
+    const onScroll = (e) => {
+      const target = e.target === document || e.target === document.documentElement ? window : e.target;
+      const y = target === window ? window.scrollY : target.scrollTop;
+      if (target !== lastTarget) {
+        lastTarget = target;
+        lastY = y;
+      }
+      if (y < 24) setShrunk(false);
+      else if (y > lastY + 6) setShrunk(true);
+      else if (y < lastY - 6) setShrunk(false);
+      else return;
+      lastY = y;
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
+  const barClass = ['glass-tabbar', isAdmin && 'many', shrunk && 'shrunk'].filter(Boolean).join(' ');
+
   return (
     <div className="app-layout">
       <header className="app-header">
@@ -79,7 +106,7 @@ const Layout = ({ user, isAdmin }) => {
         <Outlet />
       </main>
       {/* 메인 탭: 화면 아래 유리 느낌 탭바 */}
-      <nav className={isAdmin ? 'glass-tabbar many' : 'glass-tabbar'} aria-label="메인 탭">
+      <nav className={barClass} aria-label="메인 탭">
         <Link to="/" className={tabClass(!onAdmin)} aria-current={!onAdmin ? 'page' : undefined}>
           {ICONS.myTimetable}
           <span>내 시간표</span>

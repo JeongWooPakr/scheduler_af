@@ -163,4 +163,48 @@
     font-size: 0.62rem;
     border-radius: 19px;
   }
+
+  /* 아래로 스크롤하면 탭바를 아이콘만 남기고 작게 줄임 (iOS 느낌) */
+  .glass-tabbar {
+    transition: width 0.25s ease, padding 0.25s ease, bottom 0.25s ease;
+  }
+  .glass-tab {
+    transition: padding 0.25s ease, background-color 0.2s, color 0.2s;
+  }
+  .glass-tab span {
+    max-height: 3em;
+    transition: max-height 0.25s ease, opacity 0.2s ease;
+  }
+  .glass-tab svg {
+    transition: width 0.25s ease, height 0.25s ease;
+  }
+  .glass-tabbar.shrunk {
+    padding: 3px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .glass-tabbar.many.shrunk {
+    width: calc(100% - 72px);
+  }
+  .glass-tabbar.shrunk .glass-tab {
+    padding: 6px 7px;
+    gap: 0;
+  }
+  .glass-tabbar.shrunk .glass-tab span {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+  }
+  .glass-tabbar.shrunk .glass-tab svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .glass-tabbar,
+  .glass-tab,
+  .glass-tab span,
+  .glass-tab svg {
+    transition: none;
+  }
 }
