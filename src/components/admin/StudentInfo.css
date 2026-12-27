@@ -1677,3 +1677,36 @@ label.att-row {
     margin-right: auto;
   }
 }
+
+/* ---------- 표: 머리글과 칸 내용을 칸마다 가운데로 맞춤 (12-27 정우 님 요청) ---------- */
+.info-table th,
+.info-table td {
+  text-align: center;
+}
+.info-table input {
+  text-align: center;
+}
+/* 긴 상담 메모만 읽기 쉽게 왼쪽 정렬 */
+.info-table td.notion-text,
+.info-table td.notion-text * {
+  text-align: left;
+}
+
+/* 상벌점: 휴대폰 폭에 표가 다 들어오게 (오른쪽 '기록' 버튼이 잘리지 않게) */
+@media (max-width: 768px) {
+  .conduct-table th,
+  .conduct-table td {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+    white-space: normal;
+    word-break: keep-all;
+  }
+  .conduct-table .label-more {
+    display: none;
+  }
+  .conduct-table .info-btn.small {
+    padding-left: 0.6rem;
+    padding-right: 0.6rem;
+    white-space: nowrap;
+  }
+}

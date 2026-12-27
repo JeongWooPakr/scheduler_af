@@ -709,7 +709,7 @@ const StudentConduct = ({
       </div>
 
       <div className="info-table-wrap">
-        <table className="info-table">
+        <table className="info-table conduct-table">
           <thead>
             <tr>
               <th>이름</th>
@@ -740,7 +740,7 @@ const StudentConduct = ({
                       className="info-btn secondary small"
                       onClick={() => setDetailId(detailId === row.student.id ? null : row.student.id)}
                     >
-                      {detailId === row.student.id ? '닫기' : '기록 보기'}
+                      {detailId === row.student.id ? '닫기' : <>기록<span className="label-more"> 보기</span></>}
                     </button>
                   </td>
                 </tr>
