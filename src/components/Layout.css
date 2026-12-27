@@ -200,6 +200,35 @@
   }
 }
 
+/* ---------- 휴대폰: 페이지는 창 전체로 쭉 스크롤, 탭바만 위에 떠 있게 ----------
+   (예전엔 화면 안쪽 상자만 스크롤돼서 탭바 아래가 따로 잡힌 것처럼 보였음) */
+@media (max-width: 768px) {
+  html, body { background-color: #f4f7f6; }
+  .app-layout {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .app-header {
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    box-sizing: border-box;
+  }
+  .app-content {
+    overflow: visible;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* 저장 막대·지각 처리 막대·좌석 선택 막대는 탭바 위에 뜨게 */
+.app-layout .save-bar {
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+.app-layout .late-bar,
+.app-layout .seatmap-pick {
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) {
   .glass-tabbar,
   .glass-tab,

@@ -501,6 +501,7 @@
 
 .conflict-box ul { margin: 0.3rem 0; padding-left: 1.1rem; }
 .check-line { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+.conflict-note { margin: 0.3rem 0 0; font-size: 0.82rem; }
 
 .sheet-actions {
   display: flex;

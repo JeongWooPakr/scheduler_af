@@ -1,6 +1,6 @@
 import {
   applyDraft, validateDraft, findConflicts, copyDay, countChanges, freeMinutes,
-  pickColor, groupOf, periodRange, todayDay, PALETTE,
+  pickColor, groupOf, periodRange, todayDay, PALETTE, findOverlaps,
 } from './timetable';
 
 const base = [
@@ -22,14 +22,24 @@ test('겹침: 끝과 시작이 맞닿으면 겹치지 않음', () => {
   expect(findConflicts({ days: ['월', '화'], start: '15:00', end: '17:00' }, base).map((c) => c.id)).toEqual(['a', 'b']);
 });
 
-test('추가: 겹치는 일정은 바꾸기(기본) 또는 같이 두기', () => {
+test('추가: 겹치는 일정은 빼고 새 일정을 넣음 (같이 두기 없음)', () => {
   const draft = { title: '수학', days: ['월'], start: '19:00', end: '21:00' };
   const r1 = applyDraft(base, draft);
   expect(r1.removed.map((c) => c.id)).toEqual(['c']);
   expect(r1.classes).toHaveLength(3);
   const r2 = applyDraft(base, draft, { conflictMode: 'keep' });
-  expect(r2.removed).toEqual([]);
-  expect(r2.classes).toHaveLength(4);
+  expect(r2.removed.map((c) => c.id)).toEqual(['c']);
+  expect(findOverlaps(r2.classes)).toEqual([]);
+});
+
+test('겹침 찾기: 같은 요일 겹치는 쌍만', () => {
+  const list = [
+    { id: 'x', day: '월', title: '학교', start: '08:00', end: '17:00' },
+    { id: 'y', day: '월', title: '수학학원', start: '10:00', end: '14:00' },
+    { id: 'z', day: '화', title: '수학학원', start: '10:00', end: '14:00' },
+    { id: 'w', day: '월', title: '영어', start: '17:00', end: '18:00' },
+  ];
+  expect(findOverlaps(list).map(([a, b]) => a.id + b.id)).toEqual(['xy']);
 });
 
 test('수정: 묶음(월·화 학교)을 지우고 새 시간으로', () => {

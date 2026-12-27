@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { loadTimetable, saveSchedules } from '../services/supabaseService';
-import { applyDraft, copyDay, countChanges } from '../lib/timetable';
+import { applyDraft, copyDay, countChanges, findOverlaps } from '../lib/timetable';
 
 /**
  * 시간표 상태 관리
@@ -79,7 +79,7 @@ export const useTimetableData = (user, isAdminView = false) => {
     if (prev) setClasses(prev);
   }, []);
 
-  // 추가·수정: draft = { title, days, start, end, color }, opts = { replaceIds, conflictMode }
+  // 추가·수정: draft = { title, days, start, end, color }, opts = { replaceIds }
   const upsert = useCallback(
     (draft, opts) => {
       const result = applyDraft(classesRef.current, draft, opts);
@@ -104,6 +104,9 @@ export const useTimetableData = (user, isAdminView = false) => {
   }, [commit, saved]);
 
   const handleSaveChanges = useCallback(async () => {
+    // 같은 요일에 시간이 겹치는 일정이 있으면 저장하지 않습니다
+    const clash = findOverlaps(classes);
+    if (clash.length) return { ok: false, overlaps: clash };
     setSaving(true);
     const { data, error } = await saveSchedules(user, classes);
     setSaving(false);
