@@ -133,6 +133,28 @@
   .glass-tabbar { background: rgba(255, 255, 255, 0.96); }
 }
 
+/* 관리자: 탭 5개. 휴대폰에서는 화면 폭에 맞춰 나눔 */
+.glass-tabbar.many .glass-tab {
+  min-width: 72px;
+  padding: 7px 10px 6px;
+}
+
+.glass-tab span {
+  text-align: center;
+  line-height: 1.15;
+}
+
 @media (max-width: 768px) {
   .app-header { padding: 0 0.75rem; height: 56px; }
+  .glass-tabbar.many {
+    width: calc(100% - 16px);
+    max-width: 480px;
+  }
+  .glass-tabbar.many .glass-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 2px 6px;
+    font-size: 0.62rem;
+    word-break: keep-all;
+  }
 }
