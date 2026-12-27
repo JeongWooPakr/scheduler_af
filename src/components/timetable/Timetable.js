@@ -8,31 +8,19 @@ import { PERIODS, DAYS, groupOf, todayDay, t2m, m2t } from '../../lib/timetable'
 import { IS_DEMO, demoReset } from '../../demoMode';
 import '../Timetable.css';
 
-const useIsPhone = () => {
-  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 768px)').matches);
-  useEffect(() => {
-    const m = window.matchMedia('(max-width: 768px)');
-    const f = () => setPhone(m.matches);
-    m.addEventListener('change', f);
-    return () => m.removeEventListener('change', f);
-  }, []);
-  return phone;
-};
-
 export default function Timetable({ user, isAdminView = false }) {
   const {
     classes, loading, loadError, saving, hasChanges, changeCount, canUndo,
     upsert, removeIds, copyDayTo, undo, discardChanges, handleSaveChanges, studentName,
   } = useTimetableData(user, isAdminView);
 
-  const isPhone = useIsPhone();
-  const [view, setView] = useState(null); // 'week' | 'day' (처음엔 화면 크기로 정함)
+  const [view, setView] = useState('week'); // 'week' | 'day' (처음엔 항상 주간)
   const [day, setDay] = useState(todayDay());
   const [editor, setEditor] = useState(null); // { initial, editing, focusDay }
   const [copyFrom, setCopyFrom] = useState(null);
   const [toast, setToast] = useState(null);
   const [newIds, setNewIds] = useState(new Set());
-  const currentView = view || (isPhone ? 'day' : 'week');
+  const currentView = view;
 
   const showToast = useCallback((text, tone = 'ok') => {
     setToast({ text, tone, key: Date.now() });

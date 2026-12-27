@@ -15,6 +15,7 @@ test('하루 보기에서 일정 넣고 저장하기', async () => {
   render(<Timetable user={user} />);
   expect(await screen.findByText('체험 학생 님의 시간표')).toBeInTheDocument();
 
+  fireEvent.click(screen.getByRole('button', { name: '하루' }));
   fireEvent.click(screen.getByRole('tab', { name: /^일/ }));
   expect(screen.getByText('일요일에는 일정이 없어요.')).toBeInTheDocument();
 
@@ -39,6 +40,7 @@ test('일정 고치기: 묶음 전체 요일이 체크된 채로 열리고, 지�
   window.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
   render(<Timetable user={user} />);
   await screen.findByText('체험 학생 님의 시간표');
+  fireEvent.click(screen.getByRole('button', { name: '하루' }));
   fireEvent.click(screen.getByRole('tab', { name: /^월/ }));
   fireEvent.click(screen.getByText('학교').closest('button'));
   const dialog = screen.getByRole('form', { name: '일정 고치기' });
@@ -55,6 +57,7 @@ test('겹치면 경고하고, 바꾸기 버튼 문구가 바뀜', async () => {
   window.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
   render(<Timetable user={user} />);
   await screen.findByText('체험 학생 님의 시간표');
+  fireEvent.click(screen.getByRole('button', { name: '하루' }));
   fireEvent.click(screen.getByRole('tab', { name: /^월/ }));
   fireEvent.click(screen.getByText('+ 월요일에 넣기'));
   const dialog = screen.getByRole('form', { name: '일정 추가' });
@@ -63,6 +66,14 @@ test('겹치면 경고하고, 바꾸기 버튼 문구가 바뀜', async () => {
   fireEvent.change(within(dialog).getByLabelText('끝 시간'), { target: { value: '21:00' } });
   expect(within(dialog).getByText('겹치는 일정이 1개 있어요')).toBeInTheDocument();
   expect(within(dialog).getByRole('button', { name: '겹치는 일정 바꾸고 넣기' })).toBeInTheDocument();
+});
+
+test('휴대폰에서도 처음엔 주간 보기로 열림', async () => {
+  window.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
+  render(<Timetable user={user} />);
+  await screen.findByText('체험 학생 님의 시간표');
+  expect(screen.getByRole('button', { name: '주간' })).toHaveClass('on');
+  expect(screen.getByText(/빈 칸을 누르면/)).toBeInTheDocument();
 });
 
 test('주간 보기도 오류 없이 그려짐', async () => {
