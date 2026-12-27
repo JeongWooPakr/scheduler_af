@@ -1,10 +1,20 @@
 import React, { useState } from 'react';
 import { supabase } from '../supabaseClient';
 import './Login.css'; // 새로 만들 CSS 파일을 불러옵니다.
+import { SESSION_LOST_KEY } from '../sessionGuard';
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
   const [phoneDigits, setPhoneDigits] = useState('');
+  const [lostNotice] = useState(() => {
+    try {
+      const lost = window.sessionStorage.getItem(SESSION_LOST_KEY);
+      window.sessionStorage.removeItem(SESSION_LOST_KEY);
+      return !!lost;
+    } catch (e) {
+      return false;
+    }
+  });
 
   const handleCodeChange = (e) => {
     // 로그인 코드는 숫자 4자리
@@ -49,6 +59,7 @@ export default function Login() {
             <br />
             입력해 주세요
           </h2>
+          {lostNotice && <p className="login-notice">로그인이 끊겼어요. 다시 로그인해 주세요.</p>}
         </div>
         <label className="login-field">
           <span className="login-label">로그인 코드</span>

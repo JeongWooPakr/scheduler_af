@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { logoutHere } from '../sessionGuard';
 import { IS_DEMO } from '../demoMode';
 import { resolveAdminView } from './admin/adminViews';
 import './Layout.css';
@@ -53,8 +54,9 @@ const ADMIN_TABS = [
 
 const Layout = ({ user, isAdmin }) => {
   const handleLogout = async () => {
-    // 페이지 이동은 App.js의 상태 변화가 알아서 처리해 줄 것입니다.
-    await supabase.auth.signOut();
+    // 이 기기만 로그아웃하고(예전에는 같은 코드로 들어온 다른 기기까지 모두 로그아웃됐어요),
+    // 서버가 거절해도 이 브라우저에 남은 로그인 정보는 지운 뒤 로그인 화면으로 갑니다.
+    await logoutHere(supabase.auth);
   };
 
   const location = useLocation();
