@@ -236,6 +236,8 @@
 .class-block:hover { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18); z-index: 3; }
 .class-block:focus-visible { outline: 2px solid var(--tt-blue); outline-offset: 1px; }
 .class-block strong { font-weight: 700; line-height: 1.2; }
+/* 일정 이름은 단어 중간에서 끊지 않고, 단어 사이에서만 줄바꿈 */
+.class-block, .class-block strong { word-break: keep-all; overflow-wrap: normal; }
 .class-block .block-time { font-size: 0.72rem; color: #374151; }
 .class-block.is-short { padding: 1px 4px; justify-content: center; }
 .class-block.is-new { animation: tt-pop 0.6s ease-out; }

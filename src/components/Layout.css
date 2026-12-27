@@ -142,6 +142,9 @@
 .glass-tab span {
   text-align: center;
   line-height: 1.15;
+  /* 탭 이름은 단어 중간에서 끊지 않고, 단어 사이에서만 줄바꿈 */
+  word-break: keep-all;
+  overflow-wrap: normal;
 }
 
 @media (max-width: 768px) {
@@ -155,6 +158,5 @@
     min-width: 0;
     padding: 7px 2px 6px;
     font-size: 0.62rem;
-    word-break: keep-all;
   }
 }
