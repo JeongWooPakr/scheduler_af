@@ -1668,6 +1668,10 @@ label.att-row {
   .info-page.att-wide {
     max-width: 1280px;
   }
+  /* 학생 정보 관리: 표 칸이 잘리지 않게 넓게 (12-27 정우 님 요청) */
+  .info-page.info-wide {
+    max-width: 1280px;
+  }
   .seatmap-sizer {
     margin-left: auto;
     margin-right: auto;

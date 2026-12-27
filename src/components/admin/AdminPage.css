@@ -220,3 +220,35 @@
 .view-switcher button {
   font-weight: 500;
 }
+
+/* ---------- 태블릿·PC (2026-12-27): 내 시간표처럼 페이지가 탭바 아래까지 쭉 이어지게 (학생 목록은 왼쪽 그대로) ----------
+   예전엔 관리자 화면이 화면 높이에 딱 맞춘 상자 안에서만 스크롤돼서,
+   상자 아래(탭바 뒤)에 회색 여백 띠가 따로 깔려 페이지가 끊겨 보였음 */
+@media (min-width: 769px) {
+  .app-content.admin-content {
+    background: #fff;
+    padding-bottom: 0;
+  }
+  .admin-container {
+    height: auto;
+    min-height: 100%;
+  }
+  /* 학생 목록은 스크롤해도 왼쪽에 붙어 있고, 마지막 이름이 탭바에 가리지 않게 */
+  .student-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: calc(100vh - 64px);
+    box-sizing: border-box;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+  .timetable-view {
+    min-width: 0;
+    overflow: visible;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+  .timetable-view .placeholder {
+    height: auto;
+    min-height: calc(100vh - 64px - 96px - 2rem);
+  }
+}

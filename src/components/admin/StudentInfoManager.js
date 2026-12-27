@@ -173,7 +173,7 @@ const StudentInfoManager = ({ students }) => {
   if (loading) return <div>학생 정보를 불러오는 중입니다...</div>;
 
   return (
-    <div className="info-page">
+    <div className="info-page info-wide">
       <div className="info-toolbar">
         <h2>학생 정보 관리</h2>
         <input
