@@ -102,7 +102,7 @@ const Layout = ({ user, isAdmin }) => {
           <button onClick={handleLogout} className="logout-btn">로그아웃</button>
         )}
       </header>
-      <main className="app-content">
+      <main className={onAdmin ? 'app-content admin-content' : 'app-content'}>
         <Outlet />
       </main>
       {/* 메인 탭: 화면 아래 유리 느낌 탭바 */}
