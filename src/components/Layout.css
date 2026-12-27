@@ -20,25 +20,6 @@
   display: none;
 }
 
-.app-nav {
-  /* [수정] 로고가 사라졌으므로 왼쪽 여백을 제거합니다. */
-  margin-left: 0;
-}
-
-.app-nav a {
-  margin: 0 1rem;
-  font-weight: 500;
-  color: #555;
-  text-decoration: none;
-  transition: color 0.2s;
-  /* [수정] 메뉴 링크 글씨 크기를 지정했습니다. */
-  font-size: 0.95rem; 
-}
-
-.app-nav a:hover {
-  color: #007bff;
-}
-
 .app-header .logout-btn {
   margin-left: auto;
   padding: 0.5rem 1rem;
@@ -61,6 +42,8 @@
   flex-grow: 1;
   overflow-y: auto;
   background-color: #f4f7f6;
+  /* 아래 탭바에 내용이 가려지지 않게 끝에 여백 */
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 .demo-pill {
@@ -73,7 +56,83 @@
   font-weight: 600;
 }
 
+/* ---------- 메인 탭: 애플뮤직 같은 유리 탭바 ---------- */
+.glass-tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.14),
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+}
+
+/* 위쪽 반사광 (글로시) */
+.glass-tabbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(255, 255, 255, 0) 60%);
+  pointer-events: none;
+}
+
+.glass-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 84px;
+  padding: 7px 16px 6px;
+  border-radius: 999px;
+  color: #3c3c43;
+  text-decoration: none;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.glass-tab svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glass-tab:hover {
+  color: #007bff;
+}
+
+.glass-tab.active {
+  color: #007bff;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+/* 유리 효과를 못 쓰는 브라우저는 거의 흰 바탕으로 */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .glass-tabbar { background: rgba(255, 255, 255, 0.96); }
+}
+
 @media (max-width: 768px) {
   .app-header { padding: 0 0.75rem; height: 56px; }
-  .app-nav a { margin: 0 0.5rem; }
 }
