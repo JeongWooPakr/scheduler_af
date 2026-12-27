@@ -11,6 +11,8 @@ const SEAT_H = 56;
 const MIN_SCALE = 0.85;
 const FIT_ALL_MIN_SCALE = 0.75; // fitAll(등원 확인 한눈에 보기)일 때 최소 배율
 const MAX_SCALE = 2; // 넓은 화면에서 최대로 키우는 배율
+const WIDE_MIN = 769; // 이 폭 이상이면 태블릿·PC로 봄
+const WIDE_RESERVED_H = 300; // 머리글·버튼·아래 탭바가 차지하는 높이
 
 // 하루 한 번 캐시 (cacheDaily). 브라우저 localStorage에 한국 날짜와 함께 저장합니다.
 export const LAYOUT_CACHE_KEY = 'seatmap-layout:v1';
@@ -130,7 +132,12 @@ const SeatMap = ({
       const byWidth = (el.clientWidth - 2) / bounds.w;
       // 넓은 화면에서 키울 때는 세로가 화면을 넘지 않을 만큼만 (줄일 때는 폭 기준)
       const byHeight = bounds.h ? (window.innerHeight * 0.8) / bounds.h : byWidth;
-      const next = byWidth > 1 ? Math.min(byWidth, Math.max(1, byHeight)) : byWidth;
+      let next = byWidth > 1 ? Math.min(byWidth, Math.max(1, byHeight)) : byWidth;
+      // 태블릿·PC(769px 이상)의 한눈에 보기: 세로도 화면 안에 들어오게 맞춤 (휴대폰은 그대로)
+      if (fitAll && window.innerWidth >= WIDE_MIN && bounds.h) {
+        const byScreen = (window.innerHeight - WIDE_RESERVED_H) / bounds.h;
+        next = Math.min(byWidth, byScreen);
+      }
       setScale(Math.max(min, Math.min(MAX_SCALE, next)));
     };
     fit();

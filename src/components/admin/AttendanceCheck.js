@@ -265,7 +265,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
     }, {});
 
   return (
-    <div className="info-page">
+    <div className={view === 'seats' ? 'info-page att-wide' : 'info-page'}>
       <div className="page-head">
         <h2>등원 확인</h2>
         <div className="seg seg-view" role="tablist" aria-label="보기">
