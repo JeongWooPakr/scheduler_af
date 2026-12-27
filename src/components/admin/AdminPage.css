@@ -252,3 +252,9 @@
     min-height: calc(100vh - 64px - 96px - 2rem);
   }
 }
+
+.timetable-view .admin-error {
+  margin: 12px 0;
+  color: #f04452;
+  font-size: 14px;
+}

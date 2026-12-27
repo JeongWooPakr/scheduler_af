@@ -49,8 +49,7 @@ const AdminPage = () => {
     (student.name || '').toLowerCase().includes(normalizedStudentSearch)
   );
 
-  if (loading) return <div>로딩 중...</div>;
-  if (error) return <div>{error}</div>;
+  // 학생 목록을 기다리지 않고 탭 화면을 바로 띄웁니다. (목록은 도착하는 대로 채워짐)
 
   return (
     <div className="admin-container">
@@ -77,12 +76,14 @@ const AdminPage = () => {
               </li>
             ))}
           </ul>
-          {filteredStudents.length === 0 && (
+          {loading && <p className="student-search-empty">불러오는 중이에요...</p>}
+          {!loading && filteredStudents.length === 0 && (
             <p className="student-search-empty">검색 결과가 없습니다.</p>
           )}
         </aside>
       )}
       <main className="timetable-view">
+        {error && <div className="admin-error">{error}</div>}
         {activeView === 'timetable' ? (
           selectedStudent ? (
             <Timetable key={selectedStudent.id} user={selectedStudent} isAdminView={true} />

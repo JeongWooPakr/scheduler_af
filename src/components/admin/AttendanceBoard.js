@@ -122,9 +122,11 @@ const AttendanceBoard = ({ lateVersion = 0 }) => {
     setLoading(true);
     setError('');
     try {
-      const data = await loadRows();
+      // 현황표와 지각·기록 표시를 한꺼번에 읽습니다 (예전에는 현황표가 끝난 뒤에 읽었어요)
+      const today = kstNow().date;
+      const [data] = await Promise.all([loadRows(), loadMarks(today)]);
       setBoard(data);
-      await loadMarks(data.date || kstNow().date);
+      if (data.date && data.date !== today) await loadMarks(data.date);
       setUpdatedAt(data.now || '');
     } catch (e) {
       setError(e.message || String(e));

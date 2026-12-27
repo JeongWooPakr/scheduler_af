@@ -94,16 +94,19 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
   }, []);
 
   const loadHistory = useCallback(async () => {
-    const { data } = await supabase
-      .from('attendance_checks')
-      .select('checked_at, check_time, slot, student_name, seat_no, result')
-      .eq('check_date', todayKst())
-      .order('checked_at', { ascending: true });
-    const { data: lates } = await supabase
-      .from('student_points')
-      .select('check_slot')
-      .eq('kind', '지각')
-      .eq('occurred_on', todayKst());
+    // 두 목록을 한꺼번에 읽습니다 (예전에는 하나 끝나고 다음 하나)
+    const [{ data }, { data: lates }] = await Promise.all([
+      supabase
+        .from('attendance_checks')
+        .select('checked_at, check_time, slot, student_name, seat_no, result')
+        .eq('check_date', todayKst())
+        .order('checked_at', { ascending: true }),
+      supabase
+        .from('student_points')
+        .select('check_slot')
+        .eq('kind', '지각')
+        .eq('occurred_on', todayKst()),
+    ]);
     setHistory(data || []);
     setLateCounts(
       (lates || []).reduce((acc, r) => ({ ...acc, [r.check_slot]: (acc[r.check_slot] || 0) + 1 }), {})

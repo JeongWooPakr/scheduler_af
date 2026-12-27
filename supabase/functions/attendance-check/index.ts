@@ -78,6 +78,18 @@ async function afFetch(jar: CookieJar, path: string, init: RequestInit = {}) {
   return res;
 }
 
+// 같은 순간에 여러 화면이 함수를 부르면(등원 확인 탭은 한 번에 두 번 부름) 어썸 매니저 로그인·좌석 조회를 한 번만 하고 결과를 나눠 씁니다.
+// 조회가 끝나면 바로 비우므로, 다음 호출은 항상 새로 조회합니다.
+let seatsInFlight: Promise<Seat[]> | null = null;
+function fetchSeatsShared(): Promise<Seat[]> {
+  if (!seatsInFlight) {
+    seatsInFlight = fetchSeats().finally(() => {
+      seatsInFlight = null;
+    });
+  }
+  return seatsInFlight;
+}
+
 async function fetchSeats(): Promise<Seat[]> {
   const id = Deno.env.get("AF_LOGIN_ID");
   const pass = Deno.env.get("AF_LOGIN_PASS");
@@ -186,9 +198,13 @@ Deno.serve(async (req) => {
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
     const action = body.action || "check";
 
-    const seats = await fetchSeats();
-    if (action === "seats") return json({ seats: seats.filter((s) => s.name) });
-    if (action === "layout") {
+    // 좌석 조회(어썸 매니저, 가장 오래 걸림)를 먼저 시작하고, 그동안 DB를 읽습니다.
+    const seatsPromise = fetchSeatsShared();
+    seatsPromise.catch(() => {}); // 아래에서 기다릴 때 오류를 다룹니다
+
+    if (action === "seats" || action === "layout") {
+      const seats = await seatsPromise;
+      if (action === "seats") return json({ seats: seats.filter((s) => s.name) });
       // AF 좌석 좌표는 방 안에서의 위치라서, 방 위치를 더해 전체 도면 좌표로 바꿉니다.
       const roomByNo = new Map(lastLayout.rooms.map((r) => [r.no, r]));
       const placed = seats.map((s) => {
@@ -211,16 +227,25 @@ Deno.serve(async (req) => {
     if (infoError) throw infoError;
 
     const ids = (infos || []).map((i) => i.user_id);
-    const { data: profiles } = ids.length
-      ? await admin.from("profiles").select("id, name").in("id", ids)
-      : { data: [] as { id: string; name: string }[] };
+    // 이름·오늘 시간표·오늘 예외는 서로 상관없으니 한꺼번에 읽습니다 (예전에는 하나씩 차례로)
+    const [{ data: profiles }, { data: schedules }, { data: exceptions }] = ids.length
+      ? await Promise.all([
+        admin.from("profiles").select("id, name").in("id", ids),
+        admin.from("schedules").select("user_id, title, start_time, end_time").eq("day", day).in("user_id", ids),
+        admin
+          .from("attendance_exceptions")
+          .select("user_id, start_time, end_time, reason")
+          .eq("on_date", kst.date)
+          .in("user_id", ids),
+      ])
+      : [
+        { data: [] as { id: string; name: string }[] },
+        { data: [] as { user_id: string; title: string; start_time: string; end_time: string }[] },
+        { data: [] as { user_id: string; start_time: string | null; end_time: string | null; reason: string | null }[] },
+      ];
     const nameById = new Map((profiles || []).map((p) => [p.id, p.name || ""]));
 
     // 오늘 요일 시간표 (외부 일정)
-    const { data: schedules } = ids.length
-      ? await admin.from("schedules").select("user_id, title, start_time, end_time").eq("day", day).in("user_id", ids)
-      : { data: [] as { user_id: string; title: string; start_time: string; end_time: string }[] };
-
     const busyById = new Map<string, { title: string; start: number; end: number }[]>();
     for (const s of schedules || []) {
       const list = busyById.get(s.user_id) || [];
@@ -229,13 +254,6 @@ Deno.serve(async (req) => {
     }
 
     // 오늘 등록된 예외 (학부모가 미리 알려 준 결석·지각). 시간이 비어 있으면 하루 종일.
-    const { data: exceptions } = ids.length
-      ? await admin
-        .from("attendance_exceptions")
-        .select("user_id, start_time, end_time, reason")
-        .eq("on_date", kst.date)
-        .in("user_id", ids)
-      : { data: [] as { user_id: string; start_time: string | null; end_time: string | null; reason: string | null }[] };
     const exceptionsById = new Map<string, { start: number; end: number; reason: string }[]>();
     for (const e of exceptions || []) {
       const list = exceptionsById.get(e.user_id) || [];
@@ -247,6 +265,8 @@ Deno.serve(async (req) => {
       exceptionsById.set(e.user_id, list);
     }
 
+    // DB를 다 읽었으면 좌석 조회가 끝나기를 기다립니다.
+    const seats = await seatsPromise;
     const seatByNo = new Map(seats.map((s) => [s.seatNo, s]));
     const seatByName = new Map(seats.filter((s) => s.name).map((s) => [s.name, s]));
 
