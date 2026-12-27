@@ -113,19 +113,30 @@ export const findConflicts = ({ days, start, end }, classes, ignoreIds = []) => 
   );
 };
 
+// 같은 요일에 시간이 겹치는 일정 쌍 (겹친 채로는 저장하지 않습니다)
+export const findOverlaps = (classes) => {
+  const out = [];
+  classes.forEach((a, i) => {
+    classes.slice(i + 1).forEach((b) => {
+      if (a.day === b.day && overlaps(a.start, a.end, b.start, b.end)) out.push([a, b]);
+    });
+  });
+  return out;
+};
+
 let tempSeq = 0;
 export const tempId = () => `temp_${Date.now()}_${tempSeq++}`;
 
 /**
  * 추가 또는 수정 결과를 계산합니다.
  * - replaceIds: 수정할 때 원래 묶음의 id (먼저 지움)
- * - conflictMode 'replace' 면 겹치는 기존 일정을 지우고, 'keep' 이면 같이 둡니다.
+ * - 겹치는 기존 일정은 지우고 새 일정을 넣습니다. (겹친 채로 두는 선택지는 없앴어요)
  */
-export const applyDraft = (classes, draft, { replaceIds = [], conflictMode = 'replace' } = {}) => {
+export const applyDraft = (classes, draft, { replaceIds = [] } = {}) => {
   const title = draft.title.trim();
   const remaining = classes.filter((c) => !replaceIds.includes(c.id));
   const conflicts = findConflicts({ ...draft, title }, remaining);
-  const conflictIds = new Set(conflictMode === 'replace' ? conflicts.map((c) => c.id) : []);
+  const conflictIds = new Set(conflicts.map((c) => c.id));
   const color = draft.color || pickColor(title, remaining);
   const items = sortDays(draft.days).map((day) => ({
     id: tempId(),

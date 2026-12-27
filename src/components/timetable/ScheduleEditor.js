@@ -13,7 +13,7 @@ const DURATIONS = [60, 90, 120, 180, 240];
  * - initial: { title, days, start, end, color } 처음 채울 값
  * - editing: 수정 중인 묶음 (배열) — 없으면 새로 추가
  * - classes: 지금 시간표 (겹침 확인·과목 추천용)
- * - onSubmit(draft, { replaceIds, conflictMode }), onDelete(ids), onClose()
+ * - onSubmit(draft, { replaceIds }), onDelete(ids), onClose()
  */
 const ScheduleEditor = ({ initial, editing, focusDay, classes, onSubmit, onDelete, onClose }) => {
   const [title, setTitle] = useState(initial.title || '');
@@ -22,7 +22,6 @@ const ScheduleEditor = ({ initial, editing, focusDay, classes, onSubmit, onDelet
   const [end, setEnd] = useState(initial.end || '20:00');
   const [color, setColor] = useState(initial.color || '');
   const [touched, setTouched] = useState(false);
-  const [keepBoth, setKeepBoth] = useState(false);
   const titleRef = useRef(null);
 
   const isEdit = !!editing?.length;
@@ -87,7 +86,7 @@ const ScheduleEditor = ({ initial, editing, focusDay, classes, onSubmit, onDelet
     if (problems.length) return;
     onSubmit(
       { title: title.trim(), days, start, end, color: shownColor },
-      { replaceIds: editingIds, conflictMode: keepBoth ? 'keep' : 'replace' }
+      { replaceIds: editingIds }
     );
   };
 
@@ -234,10 +233,7 @@ const ScheduleEditor = ({ initial, editing, focusDay, classes, onSubmit, onDelet
                 <li key={c.id}>{c.day} {c.start}~{c.end} {c.title}</li>
               ))}
             </ul>
-            <label className="check-line">
-              <input type="checkbox" checked={keepBoth} onChange={(e) => setKeepBoth(e.target.checked)} />
-              겹쳐도 둘 다 남기기
-            </label>
+            <p className="conflict-note">같은 시간에 일정 두 개는 넣을 수 없어서, 위 일정은 빼고 새 일정을 넣어요.</p>
           </div>
         )}
 
@@ -253,7 +249,7 @@ const ScheduleEditor = ({ initial, editing, focusDay, classes, onSubmit, onDelet
             </button>
           )}
           <button type="submit" className="btn primary">
-            {conflicts.length > 0 && !keepBoth ? '겹치는 일정 바꾸고 넣기' : isEdit ? '고치기' : '넣기'}
+            {conflicts.length > 0 ? '겹치는 일정 바꾸고 넣기' : isEdit ? '고치기' : '넣기'}
           </button>
         </div>
         <p className="hint">넣은 뒤 아래 <b>저장</b>을 눌러야 시간표에 반영돼요.</p>

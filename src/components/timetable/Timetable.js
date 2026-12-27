@@ -65,7 +65,13 @@ export default function Timetable({ user, isAdminView = false }) {
   };
 
   const onSave = async () => {
-    const { ok } = await handleSaveChanges();
+    const { ok, overlaps } = await handleSaveChanges();
+    if (overlaps && overlaps.length) {
+      const [a, b] = overlaps[0];
+      const more = overlaps.length > 1 ? ` 외 ${overlaps.length - 1}곳` : '';
+      showToast(`${a.day}요일 ${a.title}(${a.start}~${a.end})와 ${b.title}(${b.start}~${b.end})가 겹쳐서 저장하지 않았어요${more}. 하나를 고치거나 지워 주세요.`, 'error');
+      return;
+    }
     setNewIds(new Set());
     showToast(ok ? (IS_DEMO ? '저장했어요 (체험 모드: 이 브라우저에만 저장)' : '저장했어요') : '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', ok ? 'ok' : 'error');
   };
