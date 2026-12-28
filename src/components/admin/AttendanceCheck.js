@@ -301,9 +301,6 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
 
       {result && (
         <>
-          <p className="att-meta">
-            {result.date.slice(5).replace('-', '/')} ({result.day}) {result.time} 기준 · {PERIOD_LABEL[periodOf(result.slot, result.time)]} 교시
-          </p>
           <div className="chip-row">
             {FILTERS.map((f) => {
               const count = rows.filter(f.match).length;

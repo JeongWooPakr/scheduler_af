@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  DAYS, DAY_PRESETS, COMMON_TITLES, PALETTE, CLASS_PERIODS,
+  DAYS, DAY_PRESETS, COMMON_TITLES,
   timeOptions, t2m, m2t, formatDuration, validateDraft, findConflicts, pickColor, sortDays, DAY_END,
 } from '../../lib/timetable';
 
@@ -20,7 +20,6 @@ const ScheduleEditor = ({ initial, editing, focusDay, classes, onSubmit, onDelet
   const [days, setDays] = useState(initial.days || []);
   const [start, setStart] = useState(initial.start || '18:00');
   const [end, setEnd] = useState(initial.end || '20:00');
-  const [color, setColor] = useState(initial.color || '');
   const [touched, setTouched] = useState(false);
   const titleRef = useRef(null);
 
@@ -53,7 +52,7 @@ const ScheduleEditor = ({ initial, editing, focusDay, classes, onSubmit, onDelet
 
   const others = useMemo(() => classes.filter((c) => !editingIds.includes(c.id)), [classes, editingIds]);
   const autoColor = useMemo(() => pickColor(title.trim(), others), [title, others]);
-  const shownColor = color || autoColor;
+  const shownColor = initial.color || autoColor; // 색은 자동으로, 고칠 때는 원래 색 그대로
 
   const draft = { title, days, start, end, color: shownColor };
   const problems = validateDraft(draft);
@@ -107,7 +106,6 @@ const ScheduleEditor = ({ initial, editing, focusDay, classes, onSubmit, onDelet
           className="text-input"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="예: 학교, 수학 학원"
           maxLength={20}
           autoComplete="off"
         />
@@ -171,51 +169,6 @@ const ScheduleEditor = ({ initial, editing, focusDay, classes, onSubmit, onDelet
             >
               {formatDuration(m)}
             </button>
-          ))}
-        </div>
-        <details className="period-picker">
-          <summary>교시로 고르기</summary>
-          <div className="chip-row">
-            {CLASS_PERIODS.map((p) => {
-              const inside = t2m(p.start) >= t2m(start) && t2m(p.end) <= t2m(end);
-              return (
-                <button
-                  type="button"
-                  key={p.name}
-                  className={`chip small${inside ? ' on' : ''}`}
-                  title={`${p.start}~${p.end}`}
-                  onClick={() => {
-                    // 처음 누르면 그 교시, 이어서 누르면 그 교시까지 넓힘
-                    if (inside || t2m(end) - t2m(start) <= 0) {
-                      setStart(p.start);
-                      setEnd(p.end);
-                    } else if (t2m(p.start) >= t2m(end)) setEnd(p.end);
-                    else if (t2m(p.end) <= t2m(start)) setStart(p.start);
-                    else {
-                      setStart(p.start);
-                      setEnd(p.end);
-                    }
-                  }}
-                >
-                  {p.name}
-                </button>
-              );
-            })}
-          </div>
-          <p className="hint">한 교시를 누른 뒤 다른 교시를 누르면 그 사이가 모두 들어가요.</p>
-        </details>
-
-        <div className="field-label">색</div>
-        <div className="swatch-row">
-          {PALETTE.map((c) => (
-            <button
-              type="button"
-              key={c}
-              className={`swatch${shownColor === c ? ' on' : ''}`}
-              style={{ background: c }}
-              aria-label={`색 ${c}`}
-              onClick={() => setColor(c)}
-            />
           ))}
         </div>
 

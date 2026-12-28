@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../supabaseClient';
+import { nameKey, seatTag, makeSeatFinder } from '../../lib/studentName';
 import './StudentInfo.css';
 
 const EMPTY_INFO = {
@@ -48,7 +49,9 @@ const StudentInfoManager = ({ students }) => {
     }
     const map = {};
     (data.students || []).forEach((s) => {
-      if (s.name) map[nameKey(s.name)] = s;
+      // 노션 제목이 "이민재(50)"이면 번호까지 붙여서 동명이인을 구분합니다.
+      const tag = seatTag(s.rawTitle);
+      if (s.name) map[nameKey(s.name) + (tag ? `(${tag})` : '')] = s;
     });
     setNotionByName(map);
     if (data.pending > 0 && round < 6) {
@@ -142,13 +145,13 @@ const StudentInfoManager = ({ students }) => {
       return;
     }
 
-    const seatsByName = new Map((data.seats || []).map((seat) => [seat.name, seat]));
+    const findSeat = makeSeatFinder(data.seats || [], students.map((s) => s.name));
     let matched = 0;
     const changed = new Set();
     const next = { ...infoById };
 
     students.forEach((student) => {
-      const seat = seatsByName.get((student.name || '').trim());
+      const seat = findSeat(student.name, infoById[student.id]?.seat_no);
       if (!seat) return;
       matched += 1;
       const current = next[student.id] || EMPTY_INFO;
@@ -330,11 +333,6 @@ const NotionCells = ({ notion }) => {
     </>
   );
 };
-
-// "김 민 경"과 "김민경"을 같은 이름으로 봅니다.
-function nameKey(name) {
-  return (name || '').replace(/\s+/g, '');
-}
 
 function nullToEmpty(row) {
   const out = {};

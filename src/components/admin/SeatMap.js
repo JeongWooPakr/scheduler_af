@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { CUTLINE } from './conductRules';
+import { makeSeatFinder, seatTag } from '../../lib/studentName';
 import './StudentInfo.css';
 
 // Awesome Manager 좌석 배치도를 그대로 그립니다. 좌석 위치는 AF의 seat_x / seat_y(픽셀)를 씁니다.
@@ -165,7 +166,7 @@ const SeatMap = ({
   // 1) AF에 실제로 앉아 있는 이름이 우선
   // 2) AF에서 비어 있는 좌석은 학생 정보의 좌석 번호로 채우되, 이미 이름으로 자리를 찾은 학생은 빼고
   const studentBySeat = useMemo(() => {
-    const byName = new Map(students.filter((s) => s.name).map((s) => [s.name.replace(/\s/g, ''), s]));
+    const findSeat = makeSeatFinder(seats, students.map((s) => s.name));
     const map = new Map();
     const placed = new Set();
     // 0) 오늘 확인된 좌석 번호가 있는 학생
@@ -178,16 +179,17 @@ const SeatMap = ({
         }
       });
     }
-    seats.forEach((seat) => {
-      const st = seat.name ? byName.get(seat.name.replace(/\s/g, '')) : null;
-      if (st && !placed.has(st.id) && !map.has(seat.seatNo)) {
-        map.set(seat.seatNo, st);
-        placed.add(st.id);
+    students.forEach((s) => {
+      if (placed.has(s.id)) return;
+      const seat = findSeat(s.name, seatNoById.get(s.id));
+      if (seat && !map.has(seat.seatNo)) {
+        map.set(seat.seatNo, s);
+        placed.add(s.id);
       }
     });
     const bySeatNo = new Map();
     students.forEach((s) => {
-      const no = seatNoById.get(s.id);
+      const no = seatNoById.get(s.id) || seatTag(s.name);
       if (no && !placed.has(s.id) && !bySeatNo.has(Number(no))) bySeatNo.set(Number(no), s);
     });
     seats.forEach((seat) => {

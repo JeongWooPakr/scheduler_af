@@ -155,6 +155,38 @@ async function fetchSeats(): Promise<Seat[]> {
   }));
 }
 
+// ---------- 이름 ↔ 좌석 ----------
+// 동명이인 이름 규칙: "이민재(50)" = 50번 좌석에 앉는 이민재.
+// 같은 규칙이 src/lib/studentName.js 에도 있습니다 (시험은 그쪽에). 고칠 때 같이 고치세요.
+
+const nameKey = (name: string) => (name || "").replace(/\s+/g, "");
+const baseName = (name: string) => nameKey(name).replace(/\(\d+\)$/, "");
+const seatTag = (name: string) => {
+  const m = nameKey(name).match(/\((\d+)\)$/);
+  return m ? Number(m[1]) : null;
+};
+
+function makeSeatFinder(seats: Seat[], allNames: string[]) {
+  const named = seats.filter((s) => s.name);
+  const reserved = new Set(allNames.filter((n) => seatTag(n)).map((n) => `${baseName(n)}|${seatTag(n)}`));
+  return (name: string, seatNo: number | null): Seat | undefined => {
+    if (!nameKey(name)) return undefined;
+    const base = baseName(name);
+    const tag = seatTag(name);
+    const mine = named.filter((s) => {
+      if (baseName(s.name) !== base) return false;
+      const afTag = seatTag(s.name);
+      if (tag) return afTag === null || afTag === tag;
+      return afTag === null && !reserved.has(`${base}|${s.seatNo}`);
+    });
+    const at = (no: number | null) => (no ? mine.find((s) => s.seatNo === Number(no)) : undefined);
+    const exact = at(seatNo) || at(tag);
+    if (exact) return exact;
+    const moved = tag ? mine.filter((s) => seatTag(s.name) === tag) : mine;
+    return moved.length === 1 ? moved[0] : undefined;
+  };
+}
+
 // ---------- 시간 ----------
 
 function nowKst() {
@@ -227,6 +259,7 @@ Deno.serve(async (req) => {
     if (infoError) throw infoError;
 
     const ids = (infos || []).map((i) => i.user_id);
+    const taggedPromise = admin.from("profiles").select("name").like("name", "%(%)").then((r) => r);
     // 이름·오늘 시간표·오늘 예외는 서로 상관없으니 한꺼번에 읽습니다 (예전에는 하나씩 차례로)
     const [{ data: profiles }, { data: schedules }, { data: exceptions }] = ids.length
       ? await Promise.all([
@@ -267,8 +300,10 @@ Deno.serve(async (req) => {
 
     // DB를 다 읽었으면 좌석 조회가 끝나기를 기다립니다.
     const seats = await seatsPromise;
-    const seatByNo = new Map(seats.map((s) => [s.seatNo, s]));
-    const seatByName = new Map(seats.filter((s) => s.name).map((s) => [s.name, s]));
+    // 관리형이 아닌 동명이인의 자리도 구분하려고 "(번호)"가 붙은 이름은 전체에서 읽습니다.
+    const { data: tagged, error: taggedError } = await taggedPromise;
+    if (taggedError) throw taggedError;
+    const findSeat = makeSeatFinder(seats, (tagged || []).map((p) => p.name || ""));
 
     // 한 학생의 특정 시각 결과 (외부일정 > 예외 > 좌석 상태)
     const judge = (userId: string, minutes: number, seat: Seat | undefined) => {
@@ -287,14 +322,13 @@ Deno.serve(async (req) => {
     const rows = (infos || []).map((info) => {
       const name = nameById.get(info.user_id) || "";
 
-      // 좌석 번호 우선, 안 맞으면 이름으로 찾기
-      let seat = info.seat_no ? seatByNo.get(info.seat_no) : undefined;
-      if (!seat || !seat.name || (name && seat.name !== name)) seat = seatByName.get(name);
+      // 좌석 번호 우선, 안 맞으면 이름으로 찾기 (동명이인이면 추측하지 않음)
+      const seat = findSeat(name, info.seat_no);
 
       const base = {
         user_id: info.user_id,
         name,
-        seat_no: seat?.seatNo ?? info.seat_no ?? null,
+        seat_no: seat?.seatNo ?? info.seat_no ?? seatTag(name),
         af_name: seat?.name || "",
         af_state: seat?.state || "",
         student_phone: info.student_phone || "",

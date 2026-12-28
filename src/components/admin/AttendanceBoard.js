@@ -93,7 +93,6 @@ const AttendanceBoard = ({ lateVersion = 0 }) => {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState(null);
   const [search, setSearch] = useState('');
-  const [updatedAt, setUpdatedAt] = useState('');
   const busyRef = useRef(false);
 
   const loadMarks = useCallback(async (date) => {
@@ -127,7 +126,6 @@ const AttendanceBoard = ({ lateVersion = 0 }) => {
       const [data] = await Promise.all([loadRows(), loadMarks(today)]);
       setBoard(data);
       if (data.date && data.date !== today) await loadMarks(data.date);
-      setUpdatedAt(data.now || '');
     } catch (e) {
       setError(e.message || String(e));
     } finally {
@@ -181,9 +179,6 @@ const AttendanceBoard = ({ lateVersion = 0 }) => {
     <section className="att-board">
       <div className="att-board-head">
         <h3>오늘 등원 현황</h3>
-        <span className="att-board-meta">
-          {board ? `${board.date.slice(5).replace('-', '/')} (${board.day}) ${updatedAt} 기준 · 2분마다 새로고침` : ''}
-        </span>
         <button className="info-btn secondary" onClick={refresh} disabled={loading}>
           {loading ? '불러오는 중…' : '새로고침'}
         </button>

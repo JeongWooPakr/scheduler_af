@@ -736,11 +736,6 @@
   font-size: 1.15rem;
   font-weight: 700;
 }
-.att-meta {
-  margin: 0;
-  color: var(--c-sub);
-  font-size: 12px;
-}
 
 .info-btn {
   padding: 0.45rem 0.8rem;
@@ -1155,9 +1150,6 @@ label.att-row {
   .page-head h2 {
     font-size: 22px;
   }
-  .att-meta {
-    font-size: 13px;
-  }
   .seg button,
   .att-chip,
   .att-chip.ok,
@@ -1198,9 +1190,6 @@ label.att-row {
 @media (max-width: 768px) {
   .page-head h2 {
     font-size: 22px;
-  }
-  .att-meta {
-    font-size: 13px;
   }
   .seg button,
   .att-chip,
@@ -1427,19 +1416,20 @@ label.att-row {
   border-bottom: 1px solid var(--c-line);
 }
 .att-board-head {
+  margin-bottom: 8px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 .att-board-head h3 {
+  flex: 1;
   margin: 0;
   font-size: 16px;
 }
-.att-board-meta {
-  flex: 1;
-  color: var(--c-sub);
-  font-size: 12px;
+.att-board .student-search-input.info-search {
+  display: block;
+  margin: 12px 0;
 }
 .att-board-scroll {
   max-height: 60vh;

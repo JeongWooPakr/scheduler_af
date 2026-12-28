@@ -388,7 +388,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 30;
+  z-index: 1100; /* 아래 탭바(1000)가 "넣기" 버튼을 가리지 않게 */
 }
 
 .sheet {
@@ -463,22 +463,6 @@
 .time-row .time-select { flex: 1; }
 .time-sep { color: var(--tt-muted); }
 .time-len { min-width: 4.5rem; font-size: 0.85rem; color: var(--tt-muted); text-align: right; }
-
-.period-picker summary { cursor: pointer; font-size: 0.85rem; color: var(--tt-blue); margin: 0.25rem 0; }
-.period-picker .chip-row { margin-top: 0.35rem; }
-
-.swatch-row { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.swatch {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px #d4d8dd;
-  cursor: pointer;
-}
-
-.swatch.on { box-shadow: 0 0 0 2px var(--tt-blue); }
 
 .hint { font-size: 0.78rem; color: var(--tt-muted); margin: 0.2rem 0 0; }
 
