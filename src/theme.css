@@ -418,3 +418,64 @@
     animation: none;
   }
 }
+
+/* ---------- 상벌점 목록: 체크해서 한꺼번에 벌점 ---------- */
+.conduct-target {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-sub);
+}
+.conduct-target b {
+  color: var(--role-select);
+}
+.conduct-target .link-btn {
+  margin-left: 0.5rem;
+  color: var(--role-action);
+  font-size: 13px;
+}
+.conduct-table .check-col {
+  width: 36px;
+  text-align: center;
+  padding-left: 0.4rem;
+  padding-right: 0.2rem;
+}
+.conduct-table .check-col input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--role-select);
+  cursor: pointer;
+}
+.info-table.conduct-table tr.is-checked td {
+  background: var(--role-select-soft, #eef1f7);
+}
+.penalty-row .info-btn.penalty-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 펼친 기록: 왼쪽 정렬, 한 줄에 날짜·사유·점수와 지우기 */
+.info-table tr.preview-row td {
+  text-align: left;
+}
+.conduct-history {
+  list-style: none;
+  margin: 0.4rem 0;
+  padding: 0;
+  font-size: 14px;
+}
+.conduct-history li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #eef0f3;
+  margin: 0;
+}
+.conduct-history li.before-reset {
+  color: var(--text-sub);
+}
+.conduct-history .link-btn {
+  flex: none;
+}

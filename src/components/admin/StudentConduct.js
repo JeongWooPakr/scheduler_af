@@ -37,8 +37,10 @@ const StudentConduct = ({
   const [managedIds, setManagedIds] = useState(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
-  const [managedOnly, setManagedOnly] = useState(true);
   const [targetId, setTargetId] = useState('');
+  // 목록 보기: 이름 왼쪽 체크박스로 고른 학생들 (벌점 버튼을 누르면 한꺼번에 줌)
+  const [listChecked, setListChecked] = useState(() => new Set());
+  const [showOld, setShowOld] = useState(false); // 펼친 기록에서 초기화 이전 기록까지 보기
   const [pickSearch, setPickSearch] = useState('');
   const [date, setDate] = useState(todayKst());
   const [note, setNote] = useState('');
@@ -231,11 +233,11 @@ const StudentConduct = ({
     // 검색칸은 하나: 위의 학생 이름 검색이 벌점 줄 학생 고르기와 아래 표를 같이 좁힙니다.
     const keyword = pickSearch.trim().toLowerCase();
     return students
-      .filter((s) => !managedOnly || !managedIds || managedIds.has(s.id))
+      .filter((s) => !managedIds || managedIds.has(s.id))
       .filter((s) => !keyword || (s.name || '').toLowerCase().includes(keyword))
       .map((s) => ({ student: s, ...summary.get(s.id) }))
       .sort((a, b) => b.penalty - a.penalty || (a.student.name || '').localeCompare(b.student.name || ''));
-  }, [students, summary, pickSearch, managedOnly, managedIds]);
+  }, [students, summary, pickSearch, managedIds]);
 
   // 이 학생의 지각이 오늘 등원 확인과 연결되는지 (미등원·외출이면 교시를 같이 기록해 중복을 막음)
   const lateFromCheck = (userId) => {
@@ -244,47 +246,64 @@ const StudentConduct = ({
   };
 
   const addPenalty = async (kind) => {
-    if (!targetId) {
-      setMessage('먼저 학생을 고르세요.');
+    const ids = view === 'list' ? [...listChecked] : targetId ? [targetId] : [];
+    if (ids.length === 0) {
+      setMessage(view === 'list' ? '먼저 학생을 체크하세요.' : '먼저 학생을 고르세요.');
       return;
     }
-    const linked = kind === '지각' && lateFromCheck(targetId);
-    if (linked && lateDone.has(targetId)) {
-      setMessage(`${nameById.get(targetId)} · ${PERIOD_LABEL[attPeriod]} 교시 지각은 이미 기록됨`);
+    const linkedIds = new Set(kind === '지각' ? ids.filter((id) => lateFromCheck(id)) : []);
+    const skipped = ids.filter((id) => linkedIds.has(id) && lateDone.has(id));
+    const giveIds = ids.filter((id) => !skipped.includes(id));
+    if (giveIds.length === 0) {
+      setMessage(`${skipped.map((id) => nameById.get(id)).join(', ')} · ${PERIOD_LABEL[attPeriod]} 교시 지각은 이미 기록됨`);
       return;
     }
     setBusy(true);
-    const row = {
-      user_id: targetId,
-      kind,
-      points: PENALTY_POINTS[kind],
-      note: note.trim() || (linked ? `${PERIOD_LABEL[attPeriod]} ${att.time} 등원 확인` : null),
-      occurred_on: date,
-    };
-    if (linked) row.check_slot = attPeriod;
+    const rowsToSave = giveIds.map((id) => {
+      const linked = linkedIds.has(id);
+      const row = {
+        user_id: id,
+        kind,
+        points: PENALTY_POINTS[kind],
+        note: note.trim() || (linked ? `${PERIOD_LABEL[attPeriod]} ${att.time} 등원 확인` : null),
+        occurred_on: date,
+      };
+      if (linked) row.check_slot = attPeriod;
+      return row;
+    });
     const { data: saved, error } = await supabase
       .from('student_points')
-      .insert(row)
-      .select('id, user_id, kind, points, note, occurred_on, created_at')
-      .single();
+      .insert(rowsToSave)
+      .select('id, user_id, kind, points, note, occurred_on, created_at');
     setBusy(false);
     if (error) {
       setMessage(`저장 실패: ${error.message}`);
       return;
     }
+    const savedList = Array.isArray(saved) ? saved : saved ? [saved] : [];
     // 다시 불러오기를 기다리지 않고 바로 화면에 반영
-    if (saved?.id) setRecords((prev) => [{ ...row, ...saved }, ...prev]);
-    const text = `${nameById.get(targetId)} · ${kind} +${PENALTY_POINTS[kind]}`;
-    setMessage(text);
+    if (savedList.length) {
+      setRecords((prev) => [
+        ...savedList.map((sv) => ({ ...rowsToSave.find((r) => r.user_id === sv.user_id), ...sv })),
+        ...prev,
+      ]);
+    }
+    const names = giveIds.map((id) => nameById.get(id));
+    const who = names.length > 2 ? `${names[0]} 외 ${names.length - 1}명` : names.join(', ');
+    const text = `${who} · ${kind} +${PENALTY_POINTS[kind]}`;
+    setMessage(skipped.length ? `${text} (이미 지각 처리: ${skipped.map((id) => nameById.get(id)).join(', ')})` : text);
     setJustKind(kind);
     clearTimeout(justTimer.current);
     justTimer.current = setTimeout(() => setJustKind(''), 1500);
     clearTimeout(msgTimer.current);
     msgTimer.current = setTimeout(() => {
-      setMessage((m) => (m === text ? '' : m));
+      setMessage((m) => (m.startsWith(text) ? '' : m));
     }, 6000);
-    setLastAdded(saved?.id ? { id: saved.id, text, userId: targetId, linked } : null);
-    if (linked) setLateFor(targetId, true);
+    const linkedGiven = giveIds.filter((id) => linkedIds.has(id));
+    setLastAdded(
+      savedList.length ? { ids: savedList.map((sv) => sv.id).filter(Boolean), text, linkedIds: linkedGiven } : null
+    );
+    linkedGiven.forEach((id) => setLateFor(id, true));
     setNote('');
     load();
   };
@@ -292,13 +311,13 @@ const StudentConduct = ({
   // 방금 준 벌점 되돌리기 (잘못 누른 경우)
   const undoLast = async () => {
     if (!lastAdded) return;
-    const { error } = await supabase.from('student_points').delete().eq('id', lastAdded.id);
+    const { error } = await supabase.from('student_points').delete().in('id', lastAdded.ids);
     if (error) {
       setMessage(`되돌리기 실패: ${error.message}`);
       return;
     }
-    setRecords((prev) => prev.filter((r) => r.id !== lastAdded.id));
-    if (lastAdded.linked) setLateFor(lastAdded.userId, false);
+    setRecords((prev) => prev.filter((r) => !lastAdded.ids.includes(r.id)));
+    lastAdded.linkedIds.forEach((id) => setLateFor(id, false));
     setMessage(`되돌림: ${lastAdded.text}`);
     setLastAdded(null);
     load();
@@ -336,14 +355,13 @@ const StudentConduct = ({
     load();
   };
 
-  const pickable = students
-    .filter((st) => !managedOnly || !managedIds || managedIds.has(st.id))
-    .slice()
-    .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  const pickKeyword = pickSearch.trim();
-  const pickList = pickable.filter(
-    (st) => !pickKeyword || (st.name || '').includes(pickKeyword) || st.id === targetId
-  );
+  const toggleListCheck = (id) =>
+    setListChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const resetPoints = async (userId) => {
     const label = userId ? `${nameById.get(userId)} 학생의` : '전체 학생의';
@@ -366,7 +384,7 @@ const StudentConduct = ({
   const toast = message ? (
     <p className="info-message toast">
       {message}
-      {lastAdded && message === lastAdded.text && (
+      {lastAdded && message.startsWith(lastAdded.text) && (
         <button className="link-btn" onClick={undoLast}>
           되돌리기
         </button>
@@ -390,21 +408,8 @@ const StudentConduct = ({
           className="conduct-pick-search"
           placeholder="학생 이름 검색"
           value={pickSearch}
-          onChange={(e) => {
-            const value = e.target.value;
-            setPickSearch(value);
-            const matches = pickable.filter((st) => (st.name || '').includes(value.trim()));
-            if (value.trim() && matches.length === 1) setTargetId(matches[0].id);
-          }}
+          onChange={(e) => setPickSearch(e.target.value)}
         />
-        <select value={targetId} onChange={(e) => setTargetId(e.target.value)}>
-          <option value="">학생 선택 ({pickList.length}명)</option>
-          {pickList.map((st) => (
-            <option key={st.id} value={st.id}>
-              {st.name}
-            </option>
-          ))}
-        </select>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         <input
           className="conduct-note"
@@ -412,12 +417,26 @@ const StudentConduct = ({
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
+        <p className="conduct-target" aria-live="polite">
+          {listChecked.size === 0 ? (
+            '아래 표에서 벌점 줄 학생을 체크하세요'
+          ) : (
+            <>
+              <b>{listChecked.size}명</b> 체크됨 ·{' '}
+              {[...listChecked].map((id) => nameById.get(id)).filter(Boolean).slice(0, 4).join(', ')}
+              {listChecked.size > 4 ? ' 외' : ''}
+              <button className="link-btn" onClick={() => setListChecked(new Set())}>
+                체크 해제
+              </button>
+            </>
+          )}
+        </p>
         <div className="penalty-row">
           {PENALTIES.map((p) => (
             <button
               key={p.kind}
               className={`info-btn penalty-btn${justKind === p.kind ? ' just' : ''}`}
-              disabled={busy}
+              disabled={busy || listChecked.size === 0}
               title={`${p.kind} 벌점 ${p.points}점`}
               onClick={() => addPenalty(p.kind)}
             >
@@ -701,10 +720,6 @@ const StudentConduct = ({
       {view === 'list' && (
       <>
       <div className="info-toolbar">
-        <label className="info-check">
-          <input type="checkbox" checked={managedOnly} onChange={(e) => setManagedOnly(e.target.checked)} />
-          관리형만 보기
-        </label>
         <button className="info-btn danger-btn" onClick={() => resetPoints(null)}>
           전체 초기화
         </button>
@@ -714,6 +729,21 @@ const StudentConduct = ({
         <table className="info-table conduct-table">
           <thead>
             <tr>
+              <th className="check-col">
+                <input
+                  type="checkbox"
+                  aria-label="보이는 학생 모두 체크"
+                  checked={rows.length > 0 && rows.every((r) => listChecked.has(r.student.id))}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    setListChecked((prev) => {
+                      const next = new Set(prev);
+                      rows.forEach((r) => (on ? next.add(r.student.id) : next.delete(r.student.id)));
+                      return next;
+                    });
+                  }}
+                />
+              </th>
               <th>이름</th>
               <th>벌점 누적</th>
               <th>이번 주 벌점</th>
@@ -725,9 +755,21 @@ const StudentConduct = ({
           <tbody>
             {rows.map((row) => (
               <React.Fragment key={row.student.id}>
-                <tr className={row.penalty >= CUTLINE ? 'over-cutline' : ''}>
+                <tr
+                  className={[row.penalty >= CUTLINE && 'over-cutline', listChecked.has(row.student.id) && 'is-checked']
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  <td className="check-col">
+                    <input
+                      type="checkbox"
+                      aria-label={`${row.student.name} 체크`}
+                      checked={listChecked.has(row.student.id)}
+                      onChange={() => toggleListCheck(row.student.id)}
+                    />
+                  </td>
                   <td className="name">
-                    <button className="name-btn" title="이 학생 선택" onClick={() => setTargetId(row.student.id)}>
+                    <button className="name-btn" title="체크하기" onClick={() => toggleListCheck(row.student.id)}>
                       {row.student.name}
                     </button>
                   </td>
@@ -740,7 +782,10 @@ const StudentConduct = ({
                   <td>
                     <button
                       className="info-btn secondary small"
-                      onClick={() => setDetailId(detailId === row.student.id ? null : row.student.id)}
+                      onClick={() => {
+                        setShowOld(false);
+                        setDetailId(detailId === row.student.id ? null : row.student.id);
+                      }}
                     >
                       {detailId === row.student.id ? '닫기' : <>기록<span className="label-more"> 보기</span></>}
                     </button>
@@ -748,26 +793,46 @@ const StudentConduct = ({
                 </tr>
                 {detailId === row.student.id && (
                   <tr className="preview-row">
-                    <td colSpan={6}>
+                    <td colSpan={7}>
                       <button className="link-btn" onClick={() => resetPoints(row.student.id)}>
                         이 학생 상벌점 초기화
                       </button>
-                      {detailRecords.length === 0 ? (
-                        <p className="info-message subtle">기록이 없습니다.</p>
-                      ) : (
-                        <ul className="conduct-history">
-                          {detailRecords.map((r) => (
-                            <li key={r.id} className={isActive(r) ? '' : 'before-reset'}>
-                              {isActive(r) ? '' : '(초기화 이전) '}
-                              {r.occurred_on} · {r.kind} {r.kind === '상점' ? '+' : ''}
-                              {Number(r.points)}점{r.note ? ` · ${r.note}` : ''}{' '}
-                              <button className="link-btn" onClick={() => removeRecord(r)}>
-                                지우기
+                      {(() => {
+                        // 기본은 지금 점수에 들어가는 기록만. 초기화 이전 기록은 눌러야 보임.
+                        const current = detailRecords.filter((r) => isActive(r));
+                        const old = detailRecords.filter((r) => !isActive(r));
+                        const shown = showOld ? detailRecords : current;
+                        return (
+                          <>
+                            {shown.length === 0 ? (
+                              <p className="info-message subtle">
+                                {old.length ? '초기화 뒤 기록이 없습니다.' : '기록이 없습니다.'}
+                              </p>
+                            ) : (
+                              <ul className="conduct-history">
+                                {shown.map((r) => (
+                                  <li key={r.id} className={isActive(r) ? '' : 'before-reset'}>
+                                    <span>
+                                      {isActive(r) ? '' : '(초기화 이전) '}
+                                      {r.occurred_on.slice(5).replace('-', '/')} · {r.kind}{' '}
+                                      {r.kind === '상점' ? '+' : ''}
+                                      {Number(r.points)}점{r.note ? ` · ${r.note}` : ''}
+                                    </span>
+                                    <button className="link-btn" onClick={() => removeRecord(r)}>
+                                      지우기
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                            {old.length > 0 && (
+                              <button className="link-btn" onClick={() => setShowOld(!showOld)}>
+                                {showOld ? '초기화 이전 기록 접기' : `초기화 이전 기록 ${old.length}건 보기`}
                               </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                            )}
+                          </>
+                        );
+                      })()}
                     </td>
                   </tr>
                 )}

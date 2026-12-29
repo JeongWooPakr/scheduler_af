@@ -116,7 +116,7 @@ test('기록 보기는 상벌점 탭으로 넘긴다', async () => {
 
 test('상벌점 탭은 목록만 (배치도·등원 확인 호출 없음), 넘겨받은 학생 기록이 펼쳐져 있다', async () => {
   render(<StudentConduct students={STUDENTS} mode="list" focusId="u1" />);
-  expect(await screen.findByText('2026-12-16 · SNS 10점', { exact: false })).toBeInTheDocument();
+  expect(await screen.findByText('12/16 · SNS 10점', { exact: false })).toBeInTheDocument();
   expect(global.__fake.invokes).toEqual([]);
   expect(document.querySelector('.seatmap')).toBeNull();
 });
@@ -182,8 +182,25 @@ test('상벌점 탭: 검색칸은 하나이고, 학생 고르기와 아래 표�
   const table = document.querySelector('.conduct-table');
   expect(within(table).getByText('이미등')).toBeInTheDocument();
   expect(within(table).queryByText('김등원')).not.toBeInTheDocument();
-  // 한 명만 맞으면 벌점 줄 학생으로 바로 골라짐
-  expect(screen.getByRole('combobox')).toHaveValue('u2');
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+});
+
+test('상벌점 탭: 관리형만 보기 체크박스는 없고, 체크한 학생들에게 벌점을 한꺼번에 준다', async () => {
+  render(<StudentConduct students={STUDENTS} mode="list" />);
+  await screen.findByText('커트라인 30점');
+  expect(screen.queryByText('관리형만 보기')).not.toBeInTheDocument();
+  const doze = screen.getByRole('button', { name: '졸음 +0.5' });
+  expect(doze).toBeDisabled();
+  fireEvent.click(screen.getByRole('checkbox', { name: '김등원 체크' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: '이미등 체크' }));
+  expect(screen.getByText('2명')).toBeInTheDocument();
+  fireEvent.click(doze);
+  await waitFor(() => expect(global.__fake.inserts).toHaveLength(2));
+  expect(global.__fake.inserts.map((i) => i.row.user_id).sort()).toEqual(['u1', 'u2']);
+  expect(global.__fake.inserts.every((i) => i.row.kind === '졸음')).toBe(true);
+  const undo = await screen.findByText('되돌리기');
+  fireEvent.click(undo);
+  await waitFor(() => expect(global.__fake.deletes).toHaveLength(2));
 });
 
 test('벌점 버튼은 점수 크기별로 배지 색이 다르다', async () => {
@@ -193,4 +210,13 @@ test('벌점 버튼은 점수 크기별로 배지 색이 다르다', async () =>
   expect(badge('졸음 +0.5')).toHaveClass('pt-light');
   expect(badge('지각 +1')).toHaveClass('pt-mid');
   expect(badge('게임 +10')).toHaveClass('pt-heavy');
+});
+
+test('펼친 기록은 초기화 뒤 기록만 보이고, 초기화 이전 기록은 눌러야 보인다', async () => {
+  global.__fake.tables.conduct_resets = [{ user_id: 'u1', reset_at: '2999-01-01T00:00:00Z' }];
+  render(<StudentConduct students={STUDENTS} mode="list" focusId="u1" />);
+  const more = await screen.findByRole('button', { name: /초기화 이전 기록 \d+건 보기/ });
+  expect(screen.queryByText('12/16 · SNS 10점', { exact: false })).not.toBeInTheDocument();
+  fireEvent.click(more);
+  expect(screen.getByText('12/16 · SNS 10점', { exact: false })).toBeInTheDocument();
 });

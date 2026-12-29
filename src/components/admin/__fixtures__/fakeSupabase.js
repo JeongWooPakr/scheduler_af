@@ -93,7 +93,10 @@ const query = (table) => {
     order: () => c,
     gte: () => c,
     in: (col, vals) => {
-      rows = rows.filter((r) => vals.includes(r[col]));
+      if (op === 'delete') {
+        vals.forEach((val) => st.deletes.push({ table, [col]: val }));
+        st.tables[table] = (st.tables[table] || []).filter((r) => !vals.includes(r[col]));
+      } else rows = rows.filter((r) => vals.includes(r[col]));
       return c;
     },
     eq: (col, val) => {
