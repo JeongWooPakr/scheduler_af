@@ -63,7 +63,10 @@
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 1000;
-  display: flex;
+  /* 탭은 모두 같은 폭: 가장 긴 탭에 맞춰 칸을 똑같이 나눔 */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   padding: 5px;
   /* 모서리 크기의 기준값. 실제 모양은 Layout.js가 베지어 곡선 경로로 그림 */
@@ -195,9 +198,8 @@
     gap: 2px;
     border-radius: 24px;
   }
-  /* 탭 폭은 글자 길이에 맞추고, 선택 표시는 두 줄 글자도 넉넉히 감싸는 둥근 사각형 */
+  /* 탭 폭은 모두 같게, 선택 표시는 두 줄 글자도 넉넉히 감싸는 둥근 사각형 */
   .glass-tabbar.many .glass-tab {
-    flex: 1 1 auto;
     min-width: 0;
     padding: 7px 7px 6px;
     font-size: 0.62rem;
