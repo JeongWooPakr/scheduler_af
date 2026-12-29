@@ -24,7 +24,7 @@
   --role-warn: #c2620a;
   --role-warn-soft: #fff3e3;
   --text-sub: #5b6573;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* glass/motion.js의 EASE_POINTS와 같은 곡선 */
 
   /* 관리자 화면 변수도 같은 역할로 */
   --c-sub: var(--text-sub);

@@ -66,31 +66,69 @@
   display: flex;
   gap: 4px;
   padding: 5px;
+  /* 모서리 크기의 기준값. 실제 모양은 Layout.js가 베지어 곡선 경로로 그림 */
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.55);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.14),
-    0 1px 2px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
-  overflow: hidden;
+  /* 그림자 없음: 유리는 뒤가 비쳐 보이는 것으로 충분 */
 }
 
-/* 위쪽 반사광 (글로시) */
-.glass-tabbar::before {
-  content: '';
+/* 유리 바탕: 뒤 배경을 흐리고 색을 살짝 진하게 */
+.glass-warp {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(255, 255, 255, 0) 60%);
+  background: rgba(240, 243, 248, 0.62);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
   pointer-events: none;
+}
+/* 크롬·엣지: 가장자리에서 뒤 배경이 휘어 보이는 굴절까지 */
+.glass-tabbar.refract .glass-warp {
+  background: rgba(240, 243, 248, 0.5);
+  -webkit-backdrop-filter: blur(6px) saturate(190%);
+  backdrop-filter: blur(6px) saturate(190%);
+  filter: url(#lg-refract);
+}
+
+/* 위쪽 반사광과 가장자리 빛 */
+.glass-rim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.glass-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* 선택 표시: 탭을 바꾸면 미끄러지듯 이동 */
+.glass-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: visible;
+  will-change: transform;
+}
+.glass-hairline {
+  fill: none;
+  stroke: rgba(31, 42, 68, 0.1);
+  stroke-width: 1;
+}
+.glass-indicator-fill {
+  fill: rgba(255, 255, 255, 0.92);
+}
+.glass-indicator-edge {
+  fill: none;
+  stroke: rgba(31, 42, 68, 0.08);
+  stroke-width: 1;
 }
 
 .glass-tab {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -124,13 +162,15 @@
 
 .glass-tab.active {
   color: #007bff;
-  background: rgba(255, 255, 255, 0.75);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+/* 선택 표시를 아직 못 그렸을 때만 탭 자체에 바탕 */
+.glass-tabbar:not(.has-ind) .glass-tab.active {
+  background: rgba(255, 255, 255, 0.78);
 }
 
 /* 유리 효과를 못 쓰는 브라우저는 거의 흰 바탕으로 */
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .glass-tabbar { background: rgba(255, 255, 255, 0.96); }
+  .glass-warp { background: rgba(255, 255, 255, 0.96); }
 }
 
 /* 관리자: 탭 5개. 휴대폰에서는 화면 폭에 맞춰 나눔 */
@@ -166,17 +206,17 @@
 
   /* 아래로 스크롤하면 탭바를 아이콘만 남기고 작게 줄임 (iOS 느낌) */
   .glass-tabbar {
-    transition: width 0.25s ease, padding 0.25s ease, bottom 0.25s ease;
+    transition: width 0.25s var(--ease-out, ease), padding 0.25s var(--ease-out, ease), bottom 0.25s var(--ease-out, ease);
   }
   .glass-tab {
-    transition: padding 0.25s ease, background-color 0.2s, color 0.2s;
+    transition: padding 0.25s var(--ease-out, ease), background-color 0.2s, color 0.2s;
   }
   .glass-tab span {
     max-height: 3em;
-    transition: max-height 0.25s ease, opacity 0.2s ease;
+    transition: max-height 0.25s var(--ease-out, ease), opacity 0.2s var(--ease-out, ease);
   }
   .glass-tab svg {
-    transition: width 0.25s ease, height 0.25s ease;
+    transition: width 0.25s var(--ease-out, ease), height 0.25s var(--ease-out, ease);
   }
   .glass-tabbar.shrunk {
     padding: 3px;
