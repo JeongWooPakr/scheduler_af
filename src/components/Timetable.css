@@ -509,13 +509,23 @@
   .tt-tools { width: 100%; justify-content: space-between; }
   .tt-tools .add-btn { flex: 1; }
 
+  /* 주간 표: 오른쪽 시간 열을 없애고 왼쪽 열(교시+시작 시간)을 고정 → 요일 칸이 넓어지고 글자가 커짐 */
   .grid-container { overflow-x: hidden; border-radius: 10px; }
-  .timetable th, .timetable td { font-size: 10px; }
-  .timetable th:first-child, .timetable td:first-child { width: 28px; }
-  .timetable th:last-child, .timetable td:last-child { width: 38px; }
-  .timetable th { padding: 0.35rem 0.1rem; }
-  .timetable td.period-time { font-size: 9px; line-height: 1.2; padding: 3px 1px; white-space: nowrap; }
-  .class-block { font-size: 9px; line-height: 1.15; padding: 2px; border-radius: 4px; }
+  .timetable th, .timetable td { font-size: 12px; }
+  .timetable th:first-child, .timetable td:first-child {
+    width: 40px;
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #f8f9fb;
+  }
+  .timetable th:last-child, .timetable td:last-child { width: auto; }
+  .timetable th { padding: 0.4rem 0.1rem; font-size: 13px; }
+  .timetable td.period-cell { padding: 0 1px; line-height: 1.15; color: var(--tt-text); }
+  .period-cell .period-no { display: block; font-size: 13px; font-weight: 700; }
+  .period-cell .period-start { display: block; font-size: 10.5px; font-weight: 500; color: var(--tt-muted); white-space: nowrap; letter-spacing: -0.02em; }
+  .timetable tr.is-meal td.period-cell .period-no { font-size: 11px; }
+  .class-block { font-size: 11px; line-height: 1.2; padding: 2px 3px; border-radius: 4px; }
   .class-block .block-time { display: none; }
 
   /* 입력 창은 아래에서 올라오는 시트로 */

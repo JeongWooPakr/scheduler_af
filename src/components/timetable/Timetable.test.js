@@ -83,3 +83,24 @@ test('주간 보기도 오류 없이 그려짐', async () => {
   expect(screen.getByText(/빈 칸을 누르면/)).toBeInTheDocument();
   expect(document.querySelectorAll('td.cell-add').length).toBeGreaterThan(50);
 });
+
+test('휴대폰 주간 표: 오른쪽 시간 열 없이 왼쪽에 교시와 시작 시간만', async () => {
+  window.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
+  render(<Timetable user={user} />);
+  await screen.findByText('체험 학생 님의 시간표');
+  const table = document.querySelector('table.timetable');
+  expect(within(table).queryByRole('columnheader', { name: '시간' })).not.toBeInTheDocument();
+  expect(table.querySelector('.period-time')).toBeNull();
+  const first = table.querySelector('.period-cell');
+  expect(first).toHaveTextContent('008:00');
+  expect(first).not.toHaveTextContent('~');
+});
+
+test('PC 주간 표는 오른쪽 시간 열이 그대로 있다', async () => {
+  window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+  render(<Timetable user={user} />);
+  await screen.findByText('체험 학생 님의 시간표');
+  const table = document.querySelector('table.timetable');
+  expect(within(table).getByRole('columnheader', { name: '시간' })).toBeInTheDocument();
+  expect(table.querySelector('.period-time')).toHaveTextContent('08:00~08:50');
+});

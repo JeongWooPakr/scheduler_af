@@ -132,7 +132,7 @@ const TimetableGrid = ({ periods, days, classes, onCellClick, onBlockClick, newI
                   {d}
                 </th>
               ))}
-              <th>시간</th>
+              {!compact && <th>시간</th>}
             </tr>
           </thead>
           <tbody>
@@ -150,7 +150,17 @@ const TimetableGrid = ({ periods, days, classes, onCellClick, onBlockClick, newI
                     height: `${isBreak ? (compact ? 4 : 7) : duration * (compact ? MOBILE_PX_PER_MINUTE : DESKTOP_PX_PER_MINUTE)}px`,
                   }}
                 >
-                  <td>{periodLabel}</td>
+                  {/* 휴대폰: 오른쪽 시간 열을 없애고, 왼쪽 고정 열에 교시와 시작 시간만 */}
+                  <td className={compact ? 'period-cell' : undefined}>
+                    {compact && !isBreak ? (
+                      <>
+                        <b className="period-no">{periodLabel}</b>
+                        <span className="period-start">{p.start}</span>
+                      </>
+                    ) : (
+                      periodLabel
+                    )}
+                  </td>
                   {days.map((day) => (
                     <td
                       key={day}
@@ -159,13 +169,15 @@ const TimetableGrid = ({ periods, days, classes, onCellClick, onBlockClick, newI
                       title={isBreak ? undefined : `${day} ${p.name} ${p.start}~${p.end}에 일정 넣기`}
                     />
                   ))}
-                  <td className="period-time">
-                    {!isBreak && (
-                      <>
-                        <span>{p.start}</span><span className="period-time-separator">~</span><span>{p.end}</span>
-                      </>
-                    )}
-                  </td>
+                  {!compact && (
+                    <td className="period-time">
+                      {!isBreak && (
+                        <>
+                          <span>{p.start}</span><span className="period-time-separator">~</span><span>{p.end}</span>
+                        </>
+                      )}
+                    </td>
+                  )}
                 </tr>
               );
             })}

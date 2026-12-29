@@ -172,3 +172,25 @@ test('왼쪽 띠는 AF 실제 좌석 상태: 학원 일정이 있어도 입실�
   expect(seat(2)).not.toHaveClass('in');
   expect(seat(2)).not.toHaveClass('out');
 });
+
+test('상벌점 탭: 검색칸은 하나이고, 학생 고르기와 아래 표를 같이 좁힌다', async () => {
+  render(<StudentConduct students={STUDENTS} mode="list" />);
+  await screen.findByText('커트라인 30점');
+  const boxes = screen.getAllByRole('searchbox');
+  expect(boxes).toHaveLength(1);
+  fireEvent.change(boxes[0], { target: { value: '이미' } });
+  const table = document.querySelector('.conduct-table');
+  expect(within(table).getByText('이미등')).toBeInTheDocument();
+  expect(within(table).queryByText('김등원')).not.toBeInTheDocument();
+  // 한 명만 맞으면 벌점 줄 학생으로 바로 골라짐
+  expect(screen.getByRole('combobox')).toHaveValue('u2');
+});
+
+test('벌점 버튼은 점수 크기별로 배지 색이 다르다', async () => {
+  render(<StudentConduct students={STUDENTS} mode="list" />);
+  await screen.findByText('커트라인 30점');
+  const badge = (name) => screen.getByRole('button', { name }).querySelector('.pt-badge');
+  expect(badge('졸음 +0.5')).toHaveClass('pt-light');
+  expect(badge('지각 +1')).toHaveClass('pt-mid');
+  expect(badge('게임 +10')).toHaveClass('pt-heavy');
+});

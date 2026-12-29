@@ -1,0 +1,420 @@
+/* =====================================================================
+   색상 역할 (2026-12-29)
+   파란색 하나가 주요 버튼·선택·오늘 표시에 다 쓰여 뜻이 섞였던 것을 나눕니다.
+     주요 행동(저장·넣기·링크)  = 파랑   --role-action
+     선택된 상태(탭·칩·요일)    = 진한 남색 --role-select
+     오늘·지금                 = 청록   --role-today
+     위험(벌점·초기화·삭제)     = 빨강   --role-danger
+     성공(완료·방금 저장)       = 초록   --role-success
+   작은 회색 글자는 더 진하고 조금 크게.
+   이 파일은 다른 CSS보다 나중에 불러와서 덮어씁니다. 좌석 배치도 칸 모양은 건드리지 않음.
+   ===================================================================== */
+:root {
+  --role-action: #3182f6;
+  --role-action-press: #1b64da;
+  --role-action-soft: #e8f3ff;
+  --role-select: #1f2a44;
+  --role-select-soft: #e9edf5;
+  --role-today: #0b7d84;
+  --role-today-soft: #e3f5f5;
+  --role-danger: #e5303e;
+  --role-danger-soft: #fff0f1;
+  --role-success: #12a150;
+  --role-success-soft: #e8f8ee;
+  --role-warn: #c2620a;
+  --role-warn-soft: #fff3e3;
+  --text-sub: #5b6573;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 관리자 화면 변수도 같은 역할로 */
+  --c-sub: var(--text-sub);
+  --c-blue: var(--role-action);
+  --c-blue-soft: var(--role-action-soft);
+  --c-red: var(--role-danger);
+  --c-red-soft: var(--role-danger-soft);
+  --c-green: var(--role-success);
+}
+
+/* ---------- 아래 탭바: 선택된 탭은 남색 (파랑은 버튼에만) ---------- */
+.glass-tab:hover,
+.glass-tab.active {
+  color: var(--role-select);
+}
+.glass-tab {
+  color: #4a5160;
+}
+
+/* ---------- 시간표 ---------- */
+.timetable-wrapper {
+  --tt-blue: var(--role-action);
+  --tt-blue-soft: var(--role-action-soft);
+  --tt-muted: #4b5563;
+}
+.timetable th.is-today {
+  background: var(--role-today-soft);
+  color: var(--role-today);
+  font-weight: 700;
+}
+.timetable td.is-today {
+  background-color: #f6fcfc;
+}
+.timetable td.cell-add:hover {
+  background: #f1f4f9;
+}
+.now-line,
+.now-line::before {
+  background: var(--role-today);
+}
+.agenda-day.today {
+  border-color: var(--role-today);
+  color: var(--role-today);
+}
+.agenda-day.on,
+.day-btn.on {
+  background: var(--role-select);
+  border-color: var(--role-select);
+  color: #fff;
+}
+.chip.on {
+  background: var(--role-select-soft);
+  border-color: var(--role-select);
+  color: var(--role-select);
+}
+.btn.save {
+  background: var(--role-success);
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--role-action-press);
+}
+.tt-tip,
+.tt-sub {
+  font-size: 0.875rem;
+}
+.hint {
+  font-size: 0.85rem;
+}
+.field-label {
+  font-size: 0.9rem;
+  color: #374151;
+}
+.agenda-time small,
+.agenda-title small,
+.agenda-edit {
+  font-size: 0.875rem;
+}
+.agenda-edit {
+  color: var(--role-action);
+}
+.time-len {
+  font-size: 0.9rem;
+}
+
+/* ---------- 관리자 공통 ---------- */
+.student-sidebar li.active {
+  background-color: var(--role-select);
+}
+.student-search-input:focus {
+  border-color: var(--role-action);
+}
+.seg:not(.seg-view) button.active,
+.att-chip.active {
+  background: var(--role-select);
+  color: #fff;
+}
+.att-chip.active b {
+  color: #fff;
+}
+.att-list li.picked {
+  background: var(--role-select-soft);
+}
+.info-message.subtle,
+.info-table td.muted,
+.missing-chip small,
+.late-cancel {
+  color: var(--text-sub);
+}
+.info-message,
+.info-message.subtle {
+  font-size: 13.5px;
+}
+.info-btn.small {
+  font-size: 13px;
+}
+.missing-chip small,
+.late-cancel,
+.late-done,
+.pick-status {
+  font-size: 12px;
+}
+.info-message.toast {
+  background: var(--role-select-soft);
+  color: var(--role-select);
+}
+.name-btn {
+  color: var(--role-action);
+}
+
+/* 위험한 행동(전체 초기화·지각 처리)은 빨강 */
+.info-btn.danger-btn {
+  background: var(--role-danger-soft);
+  color: var(--role-danger);
+}
+.info-btn.danger-btn:hover:not(:disabled) {
+  background: var(--role-danger);
+  color: #fff;
+}
+
+/* ---------- 상벌점: 벌점 버튼 + 점수 배지 ---------- */
+.penalty-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+.info-btn.penalty-btn,
+.seatmap-pick .pick-penalty.penalty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #dfe3e8;
+  background: #fff;
+  color: var(--c-text, #191f28);
+  font-weight: 600;
+  transition: background-color 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.12s var(--ease-out);
+}
+.info-btn.penalty-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.info-btn.penalty-btn:hover:not(:disabled) {
+  background: #f6f7f9;
+  border-color: #c9cfd6;
+}
+.pt-badge {
+  display: inline-block;
+  min-width: 2.1em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+.pt-light {
+  background: #f1f3f6;
+  color: #4b5563;
+}
+.pt-mid {
+  background: var(--role-warn-soft);
+  color: var(--role-warn);
+}
+.pt-heavy {
+  background: var(--role-danger);
+  color: #fff;
+}
+/* 10점짜리는 버튼 테두리도 빨갛게 해서 잘못 누르지 않게 */
+.info-btn.penalty-btn:has(.pt-heavy),
+.seatmap-pick .pick-penalty.penalty-btn:has(.pt-heavy) {
+  border-color: #f3b4b9;
+}
+.seatmap-pick .pick-penalty b.pt-badge {
+  color: inherit;
+}
+.seatmap-pick .pick-penalty b.pt-heavy {
+  color: #fff;
+}
+.info-btn.penalty-btn.just,
+.seatmap-pick .pick-penalty.penalty-btn.just {
+  background: var(--role-success-soft);
+  border-color: var(--role-success);
+  color: var(--role-success);
+}
+
+@media (max-width: 768px) {
+  .penalty-row .info-btn.penalty-btn {
+    flex: 1 1 30%;
+    padding: 0.6rem 0.4rem;
+    font-size: 15px;
+  }
+  .glass-tabbar.many .glass-tab span {
+    font-size: 0.68rem;
+  }
+}
+
+/* ---------- 학생 정보: 휴대폰 카드 ---------- */
+.info-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.info-card {
+  border: 1px solid #e5e8eb;
+  border-radius: 12px;
+  background: #fff;
+  padding: 12px;
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+}
+.info-card.editing {
+  border-color: var(--role-select);
+  box-shadow: 0 4px 16px rgba(31, 42, 68, 0.08);
+}
+.info-card.dirty {
+  border-color: var(--role-warn);
+}
+.info-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.info-card-seat {
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding: 4px 0;
+  border-radius: 8px;
+  background: #f2f4f6;
+  color: #333d4b;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.info-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.info-card-title strong {
+  color: #191f28;
+  font-size: 16px;
+}
+.info-card-meta {
+  color: var(--text-sub);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge-managed {
+  background: var(--role-select-soft);
+  color: var(--role-select);
+}
+.badge-dirty {
+  background: var(--role-warn-soft);
+  color: var(--role-warn);
+}
+.info-card-facts {
+  margin: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.info-card-facts > div {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.info-card-facts dt {
+  color: var(--text-sub);
+  font-weight: 600;
+}
+.info-card-facts dd {
+  margin: 0;
+  color: #333d4b;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.info-card-facts dd .muted {
+  color: var(--text-sub);
+}
+.info-card-facts summary {
+  cursor: pointer;
+}
+.info-card-note {
+  margin: 6px 0 0;
+  white-space: pre-line;
+}
+.info-card-form {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  animation: info-card-open 0.22s var(--ease-out);
+}
+.info-card-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #4e5968;
+  font-size: 13px;
+  font-weight: 600;
+}
+.info-card-form .full {
+  grid-column: 1 / -1;
+}
+.info-card-form input,
+.info-card-form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 1px solid #d1d6db;
+  border-radius: 8px;
+  background: #fff;
+  color: #191f28;
+  font-size: 16px; /* 아이폰 확대 방지 */
+}
+.info-card-form input:focus,
+.info-card-form select:focus {
+  outline: none;
+  border-color: var(--role-action);
+  box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.15);
+}
+.info-card-form .info-card-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  grid-column: 1 / -1;
+  font-size: 15px;
+  color: #191f28;
+}
+.info-card-form .info-card-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--role-select);
+}
+.info-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.info-card-actions .info-btn {
+  min-width: 84px;
+  padding: 10px 14px;
+  font-size: 15px;
+}
+@keyframes info-card-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .info-card-form {
+    animation: none;
+  }
+}

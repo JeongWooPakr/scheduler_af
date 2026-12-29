@@ -37,7 +37,6 @@ const StudentConduct = ({
   const [managedIds, setManagedIds] = useState(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
-  const [search, setSearch] = useState('');
   const [managedOnly, setManagedOnly] = useState(true);
   const [targetId, setTargetId] = useState('');
   const [pickSearch, setPickSearch] = useState('');
@@ -229,13 +228,14 @@ const StudentConduct = ({
   }, [records, date, isActive]);
 
   const rows = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
+    // 검색칸은 하나: 위의 학생 이름 검색이 벌점 줄 학생 고르기와 아래 표를 같이 좁힙니다.
+    const keyword = pickSearch.trim().toLowerCase();
     return students
       .filter((s) => !managedOnly || !managedIds || managedIds.has(s.id))
       .filter((s) => !keyword || (s.name || '').toLowerCase().includes(keyword))
       .map((s) => ({ student: s, ...summary.get(s.id) }))
       .sort((a, b) => b.penalty - a.penalty || (a.student.name || '').localeCompare(b.student.name || ''));
-  }, [students, summary, search, managedOnly, managedIds]);
+  }, [students, summary, pickSearch, managedOnly, managedIds]);
 
   // 이 학생의 지각이 오늘 등원 확인과 연결되는지 (미등원·외출이면 교시를 같이 기록해 중복을 막음)
   const lateFromCheck = (userId) => {
@@ -412,11 +412,20 @@ const StudentConduct = ({
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
-        {PENALTIES.map((p) => (
-          <button key={p.kind} className="info-btn danger-btn" disabled={busy} onClick={() => addPenalty(p.kind)}>
-            {p.kind} +{p.points}
-          </button>
-        ))}
+        <div className="penalty-row">
+          {PENALTIES.map((p) => (
+            <button
+              key={p.kind}
+              className={`info-btn penalty-btn${justKind === p.kind ? ' just' : ''}`}
+              disabled={busy}
+              title={`${p.kind} 벌점 ${p.points}점`}
+              onClick={() => addPenalty(p.kind)}
+            >
+              {justKind === p.kind && '✓ '}
+              {p.kind} <PointBadge points={p.points} />
+            </button>
+          ))}
+        </div>
       </section>
       )}
       {message && !(view === 'map' && targetId) && toast}
@@ -604,7 +613,7 @@ const StudentConduct = ({
                   return (
                     <button
                       key={p.kind}
-                      className={`info-btn danger-btn pick-penalty${justKind === p.kind ? ' just' : ''}`}
+                      className={`info-btn penalty-btn pick-penalty${justKind === p.kind ? ' just' : ''}`}
                       disabled={busy || lateDoneHere}
                       title={lateDoneHere ? '이 교시에 이미 지각 처리됨' : `${p.kind} 벌점 ${p.points}점`}
                       onClick={() => addPenalty(p.kind)}
@@ -614,7 +623,7 @@ const StudentConduct = ({
                       ) : (
                         <>
                           {justKind === p.kind && '✓ '}
-                          {p.kind} <b>+{p.points}</b>
+                          {p.kind} <PointBadge points={p.points} />
                         </>
                       )}
                     </button>
@@ -692,13 +701,6 @@ const StudentConduct = ({
       {view === 'list' && (
       <>
       <div className="info-toolbar">
-        <input
-          type="search"
-          className="student-search-input info-search"
-          placeholder="학생 이름 검색"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
         <label className="info-check">
           <input type="checkbox" checked={managedOnly} onChange={(e) => setManagedOnly(e.target.checked)} />
           관리형만 보기
@@ -780,5 +782,9 @@ const StudentConduct = ({
     </div>
   );
 };
+
+// 점수 크기별 배지 색: 0.5점(가벼움) · 1점(보통) · 10점 이상(무거움)
+export const pointTier = (points) => (points >= 10 ? 'heavy' : points >= 1 ? 'mid' : 'light');
+const PointBadge = ({ points }) => <b className={`pt-badge pt-${pointTier(points)}`}>+{points}</b>;
 
 export default StudentConduct;

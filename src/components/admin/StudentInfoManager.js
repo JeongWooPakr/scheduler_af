@@ -18,7 +18,24 @@ const EMPTY_INFO = {
 // 처음 가져올 때 이 번호까지는 관리형으로 체크합니다.
 const DEFAULT_MANAGED_MAX_SEAT = 50;
 
+// 휴대폰 폭(768px 이하)인지. 휴대폰에서는 표 대신 학생별 카드로 보여 줍니다.
+const PHONE_QUERY = '(max-width: 768px)';
+const useIsPhone = () => {
+  const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(PHONE_QUERY).matches);
+  useEffect(() => {
+    const media = window.matchMedia?.(PHONE_QUERY);
+    if (!media) return undefined;
+    const update = () => setIsPhone(media.matches);
+    update();
+    media.addEventListener?.('change', update);
+    return () => media.removeEventListener?.('change', update);
+  }, []);
+  return isPhone;
+};
+
 const StudentInfoManager = ({ students }) => {
+  const isPhone = useIsPhone();
+  const [editingId, setEditingId] = useState(null);
   const [infoById, setInfoById] = useState({});
   const [savedIds, setSavedIds] = useState(new Set());
   const [dirtyIds, setDirtyIds] = useState(new Set());
@@ -101,7 +118,7 @@ const StudentInfoManager = ({ students }) => {
   };
 
   const handleSave = async () => {
-    if (!dirtyIds.size) return;
+    if (!dirtyIds.size) return false;
     setBusy(true);
     setMessage('');
     const payload = [...dirtyIds].map((id) => {
@@ -124,11 +141,12 @@ const StudentInfoManager = ({ students }) => {
     setBusy(false);
     if (error) {
       setMessage(`저장 실패: ${error.message}`);
-      return;
+      return false;
     }
     setSavedIds((prev) => new Set([...prev, ...dirtyIds]));
     setDirtyIds(new Set());
     setMessage(`${payload.length}명의 정보를 저장했습니다.`);
+    return true;
   };
 
   // Awesome Manager 좌석에서 좌석 번호·학교·학년을 가져와 빈 칸만 채웁니다.
@@ -203,6 +221,27 @@ const StudentInfoManager = ({ students }) => {
       {message && <p className="info-message">{message}</p>}
       {notionStatus && <p className="info-message subtle">{notionStatus}</p>}
 
+      {isPhone ? (
+        <ul className="info-cards">
+          {rows.map(({ student, info }) => (
+            <StudentCard
+              key={student.id}
+              student={student}
+              info={info}
+              notion={notionByName[nameKey(student.name)]}
+              dirty={dirtyIds.has(student.id)}
+              editing={editingId === student.id}
+              onEdit={() => setEditingId(editingId === student.id ? null : student.id)}
+              onChange={(field, value) => updateField(student.id, field, value)}
+              onSave={async () => {
+                if (await handleSave()) setEditingId(null);
+              }}
+              busy={busy}
+            />
+          ))}
+          {rows.length === 0 && <p className="student-search-empty">표시할 학생이 없습니다.</p>}
+        </ul>
+      ) : (
       <div className="info-table-wrap">
         <table className="info-table">
           <thead>
@@ -297,7 +336,135 @@ const StudentInfoManager = ({ students }) => {
         </table>
         {rows.length === 0 && <p className="student-search-empty">표시할 학생이 없습니다.</p>}
       </div>
+      )}
     </div>
+  );
+};
+
+// 휴대폰용 학생 카드: 평소엔 읽기만, "수정"을 눌렀을 때만 입력칸이 열립니다.
+const StudentCard = ({ student, info, notion, dirty, editing, onEdit, onChange, onSave, busy }) => {
+  const meta = [info.school, info.grade, info.gender].filter(Boolean).join(' · ');
+  return (
+    <li className={`info-card${dirty ? ' dirty' : ''}${editing ? ' editing' : ''}`}>
+      <div className="info-card-head">
+        <span className="info-card-seat">{info.seat_no ? `${info.seat_no}번` : '좌석 -'}</span>
+        <div className="info-card-title">
+          <strong>{student.name}</strong>
+          {meta && <span className="info-card-meta">{meta}</span>}
+        </div>
+        {info.is_managed && <span className="badge badge-managed">관리형</span>}
+        {dirty && <span className="badge badge-dirty">저장 전</span>}
+        <button type="button" className="info-btn secondary small" onClick={onEdit} aria-expanded={editing}>
+          {editing ? '닫기' : '수정'}
+        </button>
+      </div>
+
+      {!editing && (
+        <dl className="info-card-facts">
+          {info.naesin_band && (
+            <div>
+              <dt>내신</dt>
+              <dd>{info.naesin_band}</dd>
+            </div>
+          )}
+          {info.notes && (
+            <div>
+              <dt>특징</dt>
+              <dd>{info.notes}</dd>
+            </div>
+          )}
+          <div>
+            <dt>멘토</dt>
+            <dd>{notion?.mentor || '-'}</dd>
+          </div>
+          <div>
+            <dt>상담</dt>
+            <dd>
+              {!notion ? (
+                <span className="muted">노션 페이지 없음</span>
+              ) : notion.latestDate ? (
+                <details>
+                  <summary>
+                    {notion.latestDate} ({notion.sessionCount}회째){' '}
+                    <a href={notion.url} target="_blank" rel="noreferrer">
+                      노션 열기
+                    </a>
+                  </summary>
+                  <p className="info-card-note">{notion.latestNote || '(내용 없음)'}</p>
+                </details>
+              ) : (
+                <a href={notion.url} target="_blank" rel="noreferrer">
+                  노션 열기
+                </a>
+              )}
+            </dd>
+          </div>
+          {(info.student_phone || info.parent_phone) && (
+            <div>
+              <dt>연락처</dt>
+              <dd>
+                {info.student_phone && <a href={`tel:${info.student_phone}`}>학생 {info.student_phone}</a>}
+                {info.student_phone && info.parent_phone && ' · '}
+                {info.parent_phone && <a href={`tel:${info.parent_phone}`}>학부모 {info.parent_phone}</a>}
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+
+      {editing && (
+        <div className="info-card-form">
+          <label className="info-card-check">
+            <input type="checkbox" checked={!!info.is_managed} onChange={(e) => onChange('is_managed', e.target.checked)} />
+            관리형
+          </label>
+          <label>
+            좌석
+            <input type="number" min="1" inputMode="numeric" value={info.seat_no ?? ''} onChange={(e) => onChange('seat_no', e.target.value)} />
+          </label>
+          <label>
+            학교
+            <input value={info.school} onChange={(e) => onChange('school', e.target.value)} />
+          </label>
+          <label>
+            학년
+            <input value={info.grade} onChange={(e) => onChange('grade', e.target.value)} />
+          </label>
+          <label>
+            성별
+            <select value={info.gender} onChange={(e) => onChange('gender', e.target.value)}>
+              <option value="">-</option>
+              <option value="남">남</option>
+              <option value="여">여</option>
+            </select>
+          </label>
+          <label>
+            내신 등급대
+            <input placeholder="예: 1~2등급" value={info.naesin_band} onChange={(e) => onChange('naesin_band', e.target.value)} />
+          </label>
+          <label className="full">
+            특징
+            <input value={info.notes} onChange={(e) => onChange('notes', e.target.value)} />
+          </label>
+          <label>
+            학생 연락처
+            <input type="tel" placeholder="010-0000-0000" value={info.student_phone} onChange={(e) => onChange('student_phone', e.target.value)} />
+          </label>
+          <label>
+            학부모 연락처
+            <input type="tel" placeholder="010-0000-0000" value={info.parent_phone} onChange={(e) => onChange('parent_phone', e.target.value)} />
+          </label>
+          <div className="info-card-actions full">
+            <button type="button" className="info-btn secondary" onClick={onEdit}>
+              닫기
+            </button>
+            <button type="button" className="info-btn" onClick={onSave} disabled={busy || !dirty}>
+              {busy ? '저장 중...' : '저장'}
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
   );
 };
 
