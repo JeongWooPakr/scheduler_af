@@ -132,7 +132,6 @@ export default function Timetable({ user, isAdminView = false }) {
 
       {currentView === 'week' ? (
         <>
-          <p className="tt-tip">빈 칸을 누르면 그 시간에 일정을 넣고, 일정을 누르면 고치거나 지울 수 있어요.</p>
           <TimetableGrid
             periods={PERIODS}
             days={DAYS}

@@ -73,14 +73,14 @@ test('휴대폰에서도 처음엔 주간 보기로 열림', async () => {
   render(<Timetable user={user} />);
   await screen.findByText('체험 학생 님의 시간표');
   expect(screen.getByRole('button', { name: '주간' })).toHaveClass('on');
-  expect(screen.getByText(/빈 칸을 누르면/)).toBeInTheDocument();
+  expect(screen.queryByText(/빈 칸을 누르면/)).not.toBeInTheDocument();
 });
 
 test('주간 보기도 오류 없이 그려짐', async () => {
   window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
   render(<Timetable user={user} />);
   await screen.findByText('체험 학생 님의 시간표');
-  expect(screen.getByText(/빈 칸을 누르면/)).toBeInTheDocument();
+  expect(screen.queryByText(/빈 칸을 누르면/)).not.toBeInTheDocument();
   expect(document.querySelectorAll('td.cell-add').length).toBeGreaterThan(50);
 });
 
