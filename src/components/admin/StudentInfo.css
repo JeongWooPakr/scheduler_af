@@ -30,9 +30,9 @@
 
 .info-btn {
   padding: 0.5rem 0.9rem;
-  border: 1px solid #007bff;
+  border: 1px solid var(--role-action, #1b64da);
   border-radius: 6px;
-  background: #007bff;
+  background: var(--role-action, #1b64da);
   color: #fff;
   font-size: 0.85rem;
   cursor: pointer;
@@ -40,7 +40,7 @@
 
 .info-btn.secondary {
   background: #fff;
-  color: #007bff;
+  color: var(--role-action, #1b64da);
 }
 
 .info-btn:disabled {
@@ -232,7 +232,7 @@
 }
 
 .att-chip.active {
-  border-color: #007bff;
+  border-color: var(--role-action, #1b64da);
   background: #e8f1ff;
 }
 

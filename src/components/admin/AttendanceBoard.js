@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import Pager, { usePaged } from './Pager';
+import { friendlyError } from '../../friendlyError';
 
 // 오늘 등원 현황판: 관리형 학생 전원을 한 표로, 09:10 · 13:40 · 19:10 · 지금 상태를 한눈에 봅니다.
 // 구글 시트에서 "등원"으로 보이던 학생 = 이 표의 "등원 대상".
@@ -127,7 +128,7 @@ const AttendanceBoard = ({ lateVersion = 0 }) => {
       setBoard(data);
       if (data.date && data.date !== today) await loadMarks(data.date);
     } catch (e) {
-      setError(e.message || String(e));
+      setError(friendlyError(e));
     } finally {
       busyRef.current = false;
       setLoading(false);

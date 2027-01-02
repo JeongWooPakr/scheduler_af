@@ -6,6 +6,7 @@ import { SESSION_LOST_KEY } from '../sessionGuard';
 export default function Login() {
   const [loading, setLoading] = useState(false);
   const [phoneDigits, setPhoneDigits] = useState('');
+  const [loginError, setLoginError] = useState('');
   const [lostNotice] = useState(() => {
     try {
       const lost = window.sessionStorage.getItem(SESSION_LOST_KEY);
@@ -20,6 +21,7 @@ export default function Login() {
     // 로그인 코드는 숫자 4자리
     const sanitizedCode = e.target.value.replace(/[^0-9]/g, '').slice(0, 4);
     setPhoneDigits(sanitizedCode);
+    setLoginError('');
   };
 
   const handleLogin = async (e) => {
@@ -40,7 +42,7 @@ export default function Login() {
       if (error) throw error;
       // 로그인 성공 알림은 굳이 필요 없으므로 제거했습니다.
     } catch (error) {
-      alert('로그인 코드(숫자 4자리)를 다시 확인해주세요.');
+      setLoginError('로그인 코드가 맞지 않아요. 숫자 4자리를 다시 확인해 주세요.');
       console.error('Login Error:', error.message);
     } finally {
       setLoading(false);
@@ -75,8 +77,15 @@ export default function Login() {
             autoCorrect="off"
             autoComplete="off"
             required
+            aria-invalid={loginError ? 'true' : undefined}
+            aria-describedby={loginError ? 'login-error' : undefined}
           />
         </label>
+        {loginError && (
+          <p id="login-error" className="login-error" role="alert">
+            {loginError}
+          </p>
+        )}
         <button type="submit" disabled={loading || phoneDigits.length !== 4}>
           {loading ? '로그인 중…' : '등원하기'}
         </button>

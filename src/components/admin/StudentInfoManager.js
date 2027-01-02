@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { nameKey, seatTag, makeSeatFinder } from '../../lib/studentName';
 import './StudentInfo.css';
+import { friendlyError } from '../../friendlyError';
 
 const EMPTY_INFO = {
   seat_no: '',
@@ -61,7 +62,7 @@ const StudentInfoManager = ({ students }) => {
       } catch (e) {
         // 응답 본문이 없으면 기본 메시지를 씁니다.
       }
-      setNotionStatus(`노션 불러오기 실패: ${detail}`);
+      setNotionStatus(`노션 불러오기 실패: ${friendlyError(detail)}`);
       return;
     }
     const map = {};
@@ -82,7 +83,7 @@ const StudentInfoManager = ({ students }) => {
     const load = async () => {
       const { data, error } = await supabase.from('student_info').select('*');
       if (error) {
-        setMessage(`학생 정보를 불러오지 못했습니다: ${error.message}`);
+        setMessage(`학생 정보를 불러오지 못했습니다. ${friendlyError(error)}`);
       } else {
         const map = {};
         (data || []).forEach((row) => {
@@ -140,7 +141,7 @@ const StudentInfoManager = ({ students }) => {
     const { error } = await supabase.from('student_info').upsert(payload, { onConflict: 'user_id' });
     setBusy(false);
     if (error) {
-      setMessage(`저장 실패: ${error.message}`);
+      setMessage(`저장 실패: ${friendlyError(error)}`);
       return false;
     }
     setSavedIds((prev) => new Set([...prev, ...dirtyIds]));
@@ -159,7 +160,7 @@ const StudentInfoManager = ({ students }) => {
     setBusy(false);
 
     if (error || data?.error) {
-      setMessage(`가져오기 실패: ${data?.error || error.message}`);
+      setMessage(`가져오기 실패: ${friendlyError(data?.error || error)}`);
       return;
     }
 

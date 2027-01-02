@@ -10,18 +10,18 @@
    이 파일은 다른 CSS보다 나중에 불러와서 덮어씁니다. 좌석 배치도 칸 모양은 건드리지 않음.
    ===================================================================== */
 :root {
-  --role-action: #3182f6;
-  --role-action-press: #1b64da;
+  --role-action: #1b64da; /* 토스 blue700: 흰 글자 대비 5.4 (전 #3182f6은 3.7) */
+  --role-action-press: #1957c2;
   --role-action-soft: #e8f3ff;
   --role-select: #1f2a44;
   --role-select-soft: #e9edf5;
   --role-today: #0b7d84;
   --role-today-soft: #e3f5f5;
-  --role-danger: #e5303e;
+  --role-danger: #d22030; /* 흰 글자 대비 5.3 */
   --role-danger-soft: #fff0f1;
-  --role-success: #12a150;
+  --role-success: #027a40; /* 흰 글자 대비 5.5 */
   --role-success-soft: #e8f8ee;
-  --role-warn: #c2620a;
+  --role-warn: #a8540a; /* 옅은 바탕 위 글자 대비 4.9 */
   --role-warn-soft: #fff3e3;
   --text-sub: #5b6573;
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* glass/motion.js의 EASE_POINTS와 같은 곡선 */
@@ -237,7 +237,7 @@
     font-size: 15px;
   }
   .glass-tabbar.many .glass-tab span {
-    font-size: 0.68rem;
+    font-size: 0.6875rem; /* 11px: 가장 작은 글자 */
   }
 }
 
@@ -478,4 +478,104 @@
 }
 .conduct-history .link-btn {
   flex: none;
+}
+
+/* =====================================================================
+   HIG·토스 기준 손보기 (2027-01-02)
+   1) 잘 보이게: 작은 회색 글자 대비 4.5 이상, 가장 작은 글자 11px
+   2) 잘 눌리게: 휴대폰에서 버튼 높이 44px 이상, 로그아웃은 연한 회색 버튼
+   화면 모양(유리 탭바·주간 시간표·토스 색)은 그대로 둡니다.
+   ===================================================================== */
+:root {
+  --text-faint: #6b7684; /* 토스 grey600, 흰 바탕 대비 4.6 */
+}
+
+/* 로그아웃: 빨간 테두리 대신 연한 회색 버튼 (한 화면 주 버튼은 하나만 눈에 띄게) */
+.app-header .logout-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background: #f2f4f6;
+  color: #4e5968;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.app-header .logout-btn:hover {
+  background: #e5e8eb;
+  color: #333d4b;
+}
+
+@media (max-width: 768px) {
+  .info-btn,
+  .btn,
+  .seg button,
+  .att-chip,
+  .chip {
+    min-height: 44px;
+  }
+  .info-btn.small {
+    min-height: 40px;
+  }
+  .save-bar .btn {
+    min-height: 44px;
+  }
+}
+
+/* 좌석 배치도 칸 안 작은 글자 10px → 11px */
+.seatmap-seat .seat-no {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.seatmap-seat .seat-managed,
+.seatmap-seat .seat-pen,
+.seat-board .seatmap-seat.seat-checked::after {
+  font-size: 11px;
+}
+.period-cell .period-start {
+  font-size: 11px;
+}
+
+/* 시간표 보기 전환 버튼: 흐린 회색 글자를 한 단계 진하게 */
+.view-switcher button {
+  color: var(--text-faint);
+}
+.view-switcher button.active {
+  color: var(--role-action);
+}
+.seatmap-etc {
+  color: var(--text-faint);
+}
+
+/* 로그인 화면 */
+.login-brand p,
+.login-label {
+  color: var(--text-faint);
+}
+.form input::placeholder {
+  color: #8b95a1;
+}
+.form button {
+  background: var(--role-action);
+}
+.form button:hover:not(:disabled) {
+  background: var(--role-action-press);
+}
+.login-field:focus-within .login-label {
+  color: var(--role-action);
+}
+.form input:focus {
+  border-bottom-color: var(--role-action);
+}
+.login-error {
+  margin: 10px 0 0;
+  color: var(--role-danger);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* 등원 확인 실패 줄의 다시 시도 버튼 */
+.info-message.error .info-btn {
+  margin-left: 6px;
+  vertical-align: middle;
 }

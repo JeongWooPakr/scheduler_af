@@ -160,11 +160,11 @@
 }
 
 .glass-tab:hover {
-  color: #007bff;
+  color: var(--role-action, #1b64da);
 }
 
 .glass-tab.active {
-  color: #007bff;
+  color: var(--role-action, #1b64da);
 }
 /* 선택 표시를 아직 못 그렸을 때만 탭 자체에 바탕 */
 .glass-tabbar:not(.has-ind) .glass-tab.active {

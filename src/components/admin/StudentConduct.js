@@ -4,6 +4,7 @@ import { CUTLINE, PENALTIES, PENALTY_POINTS, todayKst, weekStartKst } from './co
 import SeatMap from './SeatMap';
 import { PRESETS, PERIOD_LABEL, MARKABLE, periodOf } from './AttendanceCheck';
 import './StudentInfo.css';
+import { friendlyError } from '../../friendlyError';
 
 // 두 탭이 이 컴포넌트를 씁니다.
 //   mode="seats" (좌석 탭): 좌석 배치도 하나. 지금 있어야 하는데 없는 좌석(미등원·외출)만 빨간색,
@@ -93,7 +94,7 @@ const StudentConduct = ({
       supabase.from('conduct_resets').select('user_id, reset_at'),
     ]);
     setResets(resetRows || []);
-    if (error) setMessage(`상벌점을 불러오지 못했습니다: ${error.message}`);
+    if (error) setMessage(`상벌점을 불러오지 못했습니다. ${friendlyError(error)}`);
     setRecords(data || []);
     setManagedIds(new Set((infos || []).filter((i) => i.is_managed).map((i) => i.user_id)));
     setSeatNoById(new Map((infos || []).filter((i) => i.seat_no).map((i) => [i.user_id, i.seat_no])));
@@ -112,7 +113,7 @@ const StudentConduct = ({
     const { data, error } = await supabase.functions.invoke('attendance-check', { body });
     setAttLoading(false);
     if (error || data?.error) {
-      setAttError(data?.error || error.message);
+      setAttError(friendlyError(data?.error || error));
       return;
     }
     setAtt(data);
@@ -277,7 +278,7 @@ const StudentConduct = ({
       .select('id, user_id, kind, points, note, occurred_on, created_at');
     setBusy(false);
     if (error) {
-      setMessage(`저장 실패: ${error.message}`);
+      setMessage(`저장 실패: ${friendlyError(error)}`);
       return;
     }
     const savedList = Array.isArray(saved) ? saved : saved ? [saved] : [];
@@ -313,7 +314,7 @@ const StudentConduct = ({
     if (!lastAdded) return;
     const { error } = await supabase.from('student_points').delete().in('id', lastAdded.ids);
     if (error) {
-      setMessage(`되돌리기 실패: ${error.message}`);
+      setMessage(`되돌리기 실패: ${friendlyError(error)}`);
       return;
     }
     setRecords((prev) => prev.filter((r) => !lastAdded.ids.includes(r.id)));
@@ -331,7 +332,7 @@ const StudentConduct = ({
     const { error } = await supabase.from('student_info').upsert(row, { onConflict: 'user_id' });
     setBusy(false);
     if (error) {
-      setMessage(`저장 실패: ${error.message}`);
+      setMessage(`저장 실패: ${friendlyError(error)}`);
       return false;
     }
     const name = nameById.get(userId);
@@ -349,7 +350,7 @@ const StudentConduct = ({
     if (!window.confirm(`${record.occurred_on} ${record.kind} ${record.points}점 기록을 지울까요?`)) return;
     const { error } = await supabase.from('student_points').delete().eq('id', record.id);
     if (error) {
-      setMessage(`삭제 실패: ${error.message}`);
+      setMessage(`삭제 실패: ${friendlyError(error)}`);
       return;
     }
     load();
@@ -369,7 +370,7 @@ const StudentConduct = ({
     if (!window.confirm(`${label} 상벌점을 0점으로 초기화할까요? 지난 기록은 "초기화 이전"으로 남습니다.`)) return;
     const { error } = await supabase.from('conduct_resets').insert({ user_id: userId || null });
     if (error) {
-      setMessage(`초기화 실패: ${error.message}`);
+      setMessage(`초기화 실패: ${friendlyError(error)}`);
       return;
     }
     setMessage(`${label} 상벌점을 초기화했습니다.`);
@@ -500,7 +501,7 @@ const StudentConduct = ({
             )}
           </div>
           )}
-          {attError && <p className="info-message error">등원 확인 실패: {attError}</p>}
+          {attError && <p className="info-message error" role="alert">등원 확인 실패: {attError}</p>}
 
           <SeatMap
             students={students}

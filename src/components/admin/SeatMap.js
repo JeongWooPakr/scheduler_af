@@ -3,6 +3,7 @@ import { supabase } from '../../supabaseClient';
 import { CUTLINE } from './conductRules';
 import { makeSeatFinder, seatTag } from '../../lib/studentName';
 import './StudentInfo.css';
+import { friendlyError } from '../../friendlyError';
 
 // Awesome Manager 좌석 배치도를 그대로 그립니다. 좌석 위치는 AF의 seat_x / seat_y(픽셀)를 씁니다.
 const SEAT_W = 74;
@@ -95,7 +96,7 @@ const SeatMap = ({
       } catch (e) {
         // 본문이 없으면 기본 메시지
       }
-      setError(`좌석 배치도를 불러오지 못했습니다: ${detail}`);
+      setError(`좌석 배치도를 불러오지 못했습니다. ${friendlyError(detail)}`);
       return;
     }
     setLayout(data);

@@ -33,7 +33,7 @@
 }
 
 .student-search-input:focus {
-  border-color: #007bff;
+  border-color: var(--role-action, #1b64da);
   box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.14);
 }
 
@@ -69,7 +69,7 @@
 }
 
 .student-sidebar li.active {
-  background-color: #007bff;
+  background-color: var(--role-action, #1b64da);
   color: white;
 }
 
@@ -105,8 +105,8 @@
 }
 
 .view-switcher button.active {
-  background: #007bff;
-  border-color: #007bff;
+  background: var(--role-action, #1b64da);
+  border-color: var(--role-action, #1b64da);
   color: #fff;
 }
 

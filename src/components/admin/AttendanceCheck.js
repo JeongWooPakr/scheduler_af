@@ -5,6 +5,7 @@ import StudentConduct from './StudentConduct';
 import AttendanceBoard from './AttendanceBoard';
 import Pager, { usePaged } from './Pager';
 import './StudentInfo.css';
+import { friendlyError } from '../../friendlyError';
 
 // 확인 시각 (교시 시작 + 10분 여유)
 // 방학 의무 자습: 월~토 09:00~22:00. 0교시(08:00)는 확인하지 않습니다. 일요일은 의무 자습이 없습니다.
@@ -132,7 +133,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
     const { data, error: invokeError } = await supabase.functions.invoke('attendance-check', { body });
     setLoading(false);
     if (invokeError || data?.error) {
-      setError(data?.error || invokeError.message);
+      setError(friendlyError(data?.error || invokeError));
       return;
     }
     setResult(data);
@@ -200,7 +201,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
         }))
       );
       if (insertError) {
-        setLateMessage(`지각 기록 실패: ${insertError.message}`);
+        setLateMessage(`지각 기록 실패: ${friendlyError(insertError)}`);
         return;
       }
     }
@@ -235,7 +236,7 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
       ({ error } = await supabase.from('student_points').delete().eq('id', rec.id));
     }
     if (error) {
-      setLateMessage(`지각 취소 실패: ${error.message}`);
+      setLateMessage(`지각 취소 실패: ${friendlyError(error)}`);
       return;
     }
     setLateDone((prev) => {
@@ -297,7 +298,14 @@ const AttendanceCheck = ({ students = [], onOpenRecords }) => {
       </div>
 
       {loading && <p className="info-message subtle">확인 중…</p>}
-      {error && <p className="info-message error">확인 실패: {error}</p>}
+      {error && (
+        <p className="info-message error" role="alert">
+          확인하지 못했어요. {error}{' '}
+          <button type="button" className="info-btn small secondary" onClick={() => runCheck(null)} disabled={loading}>
+            다시 시도
+          </button>
+        </p>
+      )}
 
       {result && (
         <>
